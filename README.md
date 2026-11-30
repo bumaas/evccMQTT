@@ -3,8 +3,11 @@
 
 [![Checks](https://github.com/bumaas/evccMQTT/actions/workflows/check.yml/badge.svg)](https://github.com/bumaas/evccMQTT/actions/workflows/check.yml)
 
-Dieses Modul integriert **[evcc](https://evcc.io)** in **Symcon** über MQTT.  
-Es liest evcc-Datenpunkte ein und unterstützt bei geeigneten Variablen auch das aktive Setzen von Werten über MQTT.
+[English version](README.en.md)
+
+Bindet **[evcc](https://evcc.io)** über MQTT in **Symcon** ein: Ladepunkte an der Wallbox, Fahrzeuge, PV-Anlage, Hausbatterie, extern geregelte Geräte, Statistik und Prognosen. Aus Symcon lassen sich Lademodus, Ladelimit, Ladestrom und Phasenumschaltung stellen, etwa fürs PV-Überschussladen des E-Autos, dazu die Regeln der Hausbatterie wie Vorrang, Puffer, Entladesperre und Netzladen.
+
+> **evcc 0.320 und neuer:** evcc spricht nur noch MQTT 5, der MQTT Server von Symcon nur MQTT 3.1.1. Direkt verbunden startet evcc nicht mehr. Wie es mit einer Mosquitto-Bridge weitergeht, steht unter [Hinweis: MQTT 5 ab evcc 0.320.0](#hinweis-mqtt-5-ab-evcc-03200).
 
 ## Inhaltsverzeichnis
 
@@ -21,6 +24,7 @@ Es liest evcc-Datenpunkte ein und unterstützt bei geeigneten Variablen auch das
 - Symcon ab Version 8.1
 - laufende evcc-Installation mit aktivierter MQTT-Ausgabe
 - in Symcon eine Instanz **MQTT Server**, an die evcc seine Daten sendet
+- ab evcc 0.320 zusätzlich ein Broker mit MQTT 5 zwischen evcc und Symcon, etwa Mosquitto als Bridge (siehe [Hinweis: MQTT 5 ab evcc 0.320.0](#hinweis-mqtt-5-ab-evcc-03200))
 
 ## 2. Enthaltene Module
 
@@ -37,16 +41,16 @@ Es liest evcc-Datenpunkte ein und unterstützt bei geeigneten Variablen auch das
 
 1. Modul über den Module Store installieren.
 2. In Symcon eine Instanz **MQTT Server** anlegen, falls noch keine vorhanden ist. Im zugehörigen **Server Socket** einen freien Port einstellen (z. B. `1883`).
-3. In evcc diesen Server als MQTT-Broker eintragen: Adresse des Symcon-Rechners und der Port aus Schritt 2, Topic `evcc`.
+3. In evcc diesen Server als MQTT-Broker eintragen: Adresse des Symcon-Rechners und der Port aus Schritt 2, Topic `evcc`. Ab evcc 0.320 trägt man hier den Mosquitto der Bridge ein und Adresse und Port des MQTT Servers in deren Konfiguration (siehe [Hinweis: MQTT 5 ab evcc 0.320.0](#hinweis-mqtt-5-ab-evcc-03200)).
 4. Pro gewünschtem evcc-Bereich eine Instanz des entsprechenden Moduls anlegen. Symcon verbindet sie mit dem MQTT Server.
 
 ## 4. Konfiguration in Symcon
 
 ### MQTT Server (wichtig)
 
-evcc verbindet sich direkt mit dem MQTT Server in Symcon, ein eigener Broker ist nicht nötig. Stimmen müssen:
+Bis Version 0.319 verbindet sich evcc direkt mit dem MQTT Server in Symcon. Ab evcc 0.320 geht das wegen MQTT 5 nicht mehr, dann sitzt eine Bridge dazwischen (siehe [Hinweis: MQTT 5 ab evcc 0.320.0](#hinweis-mqtt-5-ab-evcc-03200)). Stimmen müssen:
 
-- der Port im Server Socket des MQTT Servers und der in evcc eingetragene Port
+- der Port im Server Socket des MQTT Servers und der in evcc bzw. in der Bridge eingetragene Port
 - Benutzername und Passwort, falls im MQTT Server gesetzt
 - das Topic-Präfix in evcc und in den Instanzen (siehe unten)
 
@@ -77,7 +81,7 @@ Ist in evcc ein anderes Präfix konfiguriert, muss `topic` in den Instanzen ents
   Felder: `topic`, `siteBatteryId`  
   Standard-`topic`: `evcc/site/battery/devices/`  
   Beispiel: `siteBatteryId = 1` entspricht Topics wie `evcc/site/battery/devices/1/...`  
-  Hinweis: Bis evcc 0.300.x lagen die Werte unter `evcc/site/battery/1/...` (ohne `devices/`) — siehe Migrationshinweis unten.
+  Hinweis: Bis evcc 0.300.x lagen die Werte unter `evcc/site/battery/1/...` (ohne `devices/`), siehe Migrationshinweis unten.
 
 - **evcc Extern geregeltes Gerät (Aux)**  
   Felder: `topic`, `siteAuxId`  
@@ -123,6 +127,7 @@ Die übrigen Module zeigen nur Werte an.
 - falsche ID (z. B. `loadPointId`, `sitePvId`)
 - falscher Fahrzeugname (`vehicleName`)
 - MQTT-Parent nicht verbunden oder falsch authentifiziert
+- evcc ab 0.320 ohne Bridge direkt am MQTT Server: evcc startet nicht (siehe [Hinweis: MQTT 5 ab evcc 0.320.0](#hinweis-mqtt-5-ab-evcc-03200))
 
 ### Migrationshinweis: Batterie-Topics ab evcc 0.301.0
 
@@ -134,7 +139,7 @@ Mit evcc **0.301.0** (Februar 2026, [PR #24887](https://github.com/evcc-io/evcc/
 Auswirkungen:
 
 - **evcc Batterie:** Bei bestehenden Instanzen das Feld `topic` einmalig von `evcc/site/battery/` auf `evcc/site/battery/devices/` anpassen. Neue Instanzen verwenden diesen Wert bereits als Standard.
-- **evcc Standort:** Die aggregierten Batteriewerte werden ab dieser Modulversion automatisch aus der neuen, verschachtelten Struktur gelesen — keine Anpassung nötig.
+- **evcc Standort:** Die aggregierten Batteriewerte werden ab dieser Modulversion automatisch aus der neuen, verschachtelten Struktur gelesen, eine Anpassung ist nicht nötig.
 - **PV und Aux** sind von der Änderung nicht betroffen.
 
 ### Hinweis: Lademodi ab evcc 0.316.0
@@ -147,6 +152,67 @@ Mit evcc **0.316.0** (September 2026, [PR #32490](https://github.com/evcc-io/evc
 Das Modul **evcc Ladepunkt** erkennt die evcc-Version selbst: Sobald evcc die neuen Werte sendet, bietet der Lademodus Aus/Smart/Schnell an, und die Variable „Dauerhaft laden" wird angelegt. Mit älteren evcc-Versionen bleibt es bei Aus/Nur PV/Min + PV/Schnell. Eine Anpassung an der Instanz ist nicht nötig.
 
 Skripte, die den Lademodus auf `pv` oder `minpv` vergleichen, müssen angepasst werden: evcc meldet ab 0.316 nur noch `smart`. Schalten mit den alten Werten nimmt evcc weiterhin an.
+
+### Hinweis: MQTT 5 ab evcc 0.320.0
+
+Seit evcc **0.320.0** (November 2026, [PR #36610](https://github.com/evcc-io/evcc/pull/36610)) verbindet sich evcc nur noch per MQTT 5. Der MQTT Server von Symcon kann nur MQTT 3.1.1 und weist die Verbindung ab. evcc startet dann nicht, die Oberfläche zeigt „Fehler beim Starten“ und im Log steht:
+
+```
+FATAL mqtt failed configuring mqtt: error connecting: failed to connect to mqtt://<Adresse>:<Port>: EOF
+```
+
+Statt `EOF` kann dort auch `context deadline exceeded` stehen. Die Umstellung ist in evcc gewollt, ein Rückweg zu MQTT 3.1.1 ist nicht vorgesehen ([evcc-io/evcc#36687](https://github.com/evcc-io/evcc/issues/36687)).
+
+**Abhilfe mit einer Mosquitto-Bridge:** Auf dem evcc-Rechner läuft ein kleiner Mosquitto, mit dem evcc per MQTT 5 spricht. Mosquitto reicht die Meldungen per MQTT 3.1.1 an den MQTT Server in Symcon weiter und die Befehle aus Symcon zurück an evcc. In Symcon bleibt alles, wie es ist, Instanzen und Variablen ändern sich nicht.
+
+Unter Debian oder Raspberry Pi OS:
+
+```
+sudo apt install mosquitto
+sudo nano /etc/mosquitto/conf.d/evcc-bridge.conf
+```
+
+Inhalt der Datei, `<Symcon-IP>` und `<Port>` sind Adresse und Port des MQTT Servers in Symcon:
+
+```
+# Lokaler Broker nur für evcc
+listener 1883 127.0.0.1
+allow_anonymous true
+
+# Bridge zum MQTT Server in Symcon (nur MQTT 3.1.1)
+connection symcon
+address <Symcon-IP>:<Port>
+bridge_protocol_version mqttv311
+try_private false
+cleansession true
+clientid evcc-bridge
+
+# Meldungen von evcc hinaus, Befehle (.../set) aus Symcon herein
+topic evcc/# out 0
+topic evcc/+/+/set in 0
+topic evcc/+/+/+/set in 0
+topic evcc/+/+/+/+/set in 0
+topic evcc/+/+/+/+/+/set in 0
+```
+
+Danach Mosquitto neu starten und für den Systemstart aktivieren:
+
+```
+sudo systemctl restart mosquitto
+sudo systemctl enable mosquitto
+```
+
+In evcc unter MQTT als Broker `localhost:1883` eintragen und evcc neu starten. Ein paar Einzelheiten dazu:
+
+- `try_private false` ist wichtig. Sonst kennzeichnet Mosquitto die Verbindung in der Protokollversion als Bridge, und Symcon lehnt sie wieder ab.
+- Sind im MQTT Server in Symcon Benutzername und Passwort gesetzt, gehören `remote_username` und `remote_password` mit in den `connection`-Block.
+- Heißt das Topic-Präfix in evcc nicht `evcc`, ist es in allen `topic`-Zeilen anzupassen.
+- Statt der fünf `topic`-Zeilen geht auch `topic evcc/# both 0`. Dann schickt Symcon aber jede Meldung von evcc als Echo an die Bridge zurück.
+- Läuft evcc in einem Container oder Mosquitto auf einem anderen Rechner, beim `listener` statt `127.0.0.1` eine Adresse angeben, die evcc erreicht, und diese in evcc eintragen.
+
+**Mit eigenem Broker:** Wer ohnehin einen Mosquitto oder einen anderen Broker mit MQTT 5 betreibt, verbindet evcc direkt damit und legt in Symcon einen **MQTT Client** an, der mit diesem Broker verbunden ist. Die evcc-Instanzen arbeiten am MQTT Client genauso wie am MQTT Server, bestehende Instanzen hängt man an den Client um.
+
+**Nur als Aufschub:** Wer die Bridge nicht gleich einrichten kann, bleibt vorerst bei evcc 0.319.1 und hält das Paket an (`sudo apt-mark hold evcc`). Jede künftige evcc-Version setzt MQTT 5 voraus.
 
 ## 6. Lizenz
 
