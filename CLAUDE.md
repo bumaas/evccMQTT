@@ -26,8 +26,11 @@ evcc-Datenbereich:
   Topic-Endelemente auf Idents, `RequestAction()` published `<topic>/<ident>/set`.
 - **Presentations statt Profile**: `IPS_PRESENTATION` enthält direkt die
   `VARIABLE_PRESENTATION_*`-Arrays (Legacy-Profile gibt es nicht mehr).
-- **`libs/helper/`**: geteilte Helfer (relevant v. a. `MQTTHelper.php` mit
-  `prepareMQTTData()`/`mqttCommand()`; Rest ist Standard-Symcon-Helper-Sammlung).
+- **`libs/helper/`**: nur die zwei Traits, die die Module wirklich einbinden:
+  `MQTTHelper.php` (`prepareMQTTData()`/`mqttCommand()`, alle Module) und
+  `IdentHelper.php` (Ident-Migration, Ladepunkt und Prognosen). Ungenutzte Helfer
+  nicht wieder ablegen; ein Store-Reviewer greppt auch toten Code (der frühere
+  WebhookHelper rief `IPS_SetProperty` auf).
 
 ## Übersetzungskonzept (zweigleisig!)
 
