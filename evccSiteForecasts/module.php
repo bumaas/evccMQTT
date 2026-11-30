@@ -95,7 +95,7 @@ class evccSiteForecasts extends IPSModuleStrict
 
     private function getMqttBaseTopic(): string
     {
-        return $this->ReadPropertyString(self::PROP_TOPIC);
+        return $this->topicPrefix();
     }
 
     private function shouldBeIgnored(string $lastElement, string $penultimateElement, string $topic, string $mqttTopic): bool

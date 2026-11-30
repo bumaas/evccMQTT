@@ -59,7 +59,7 @@ If no data arrives, the cause is usually here or in the topic prefix.
 ### MQTT topic base
 
 By default the modules use the topic prefix `evcc/`; the full default topic of each module is listed below.  
-If evcc is configured with a different prefix, adjust `topic` in the instances accordingly.
+If evcc is configured with a different prefix, adjust `topic` in the instances accordingly. The trailing slash may be omitted, `evcc/loadpoints` and `evcc/loadpoints/` work the same.
 
 ### Module-specific fields
 
@@ -130,7 +130,7 @@ The status of each instance shows whether it can receive data at all:
 | 201 No MQTT topic entered | The `topic` field is empty. |
 | 202 No vehicle name entered | evcc vehicle only: `vehicleName` is empty. |
 
-201 and 202 are also written to the log as errors, the fix as "Configuration is valid".
+201 and 202 are also written to the log as errors, the fix as "Configuration is valid". As long as one of them is present, the instance processes no messages, and switching a variable ends with a warning instead of a command to evcc.
 
 The status does not tell whether evcc actually sends. If it shows 102 and still no values arrive, the cause lies with evcc itself or with topic and ID (see below).
 

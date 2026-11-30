@@ -14,6 +14,13 @@ trait MQTTHelper
 
     private function mqttCommand(string $topic, $payload, bool $retain = false): void
     {
+        // Bei 201/202 wäre das Topic unvollständig (z. B. "1/mode/set"); der Anwender sieht den Grund als Warnung
+        $fehler = $this->configurationError();
+        if ($fehler !== 0) {
+            $this->SendDebug(__FUNCTION__, sprintf('not sent, status %d: %s', $fehler, $topic), 0);
+            trigger_error($this->Translate(self::STATUS_LOG[$fehler][0]), E_USER_WARNING);
+            return;
+        }
         $this->SendDebug(__FUNCTION__, sprintf('Topic: %s, Payload: %s',  $topic, $payload), 0);
         $data['DataID']           = self::DATA_ID_MQTT_SERVER_TX;
         $data['PacketType']       = self::PT_PUBLISH;
@@ -80,7 +87,8 @@ trait MQTTHelper
      */
     protected function prepareMQTTData(string $JSONString, string $MQTTTopic): ?array
     {
-        if (empty($MQTTTopic) || $MQTTTopic === '/') {
+        // Bei 201/202 passt der Empfangsfilter auf fremde Topics (leeres Topic plus ID ergibt ".*1\/.*")
+        if (empty($MQTTTopic) || $MQTTTopic === '/' || $this->configurationError() !== 0) {
             return null;
         }
 
@@ -131,6 +139,12 @@ trait MQTTHelper
             $this->RegisterMessage($parentID, IM_CHANGESTATUS);
         }
         $this->updateInstanceStatus();
+    }
+
+    /** Das Feld topic mit genau einem abschließenden Schrägstrich: "evcc/loadpoints" meint dasselbe wie "evcc/loadpoints/". */
+    private function topicPrefix(): string
+    {
+        return rtrim($this->ReadPropertyString('topic'), '/') . '/';
     }
 
     /** Fehlende Angabe im Formular als Statuscode, 0 wenn alles da ist. Module mit weiteren Pflichtfeldern überschreiben das. */

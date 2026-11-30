@@ -82,7 +82,7 @@ class evccSite extends IPSModuleStrict
 
     private function getMqttBaseTopic(): string
     {
-        return $this->ReadPropertyString(self::PROP_TOPIC);
+        return $this->topicPrefix();
     }
 
     public function ReceiveData(string $JSONString): string

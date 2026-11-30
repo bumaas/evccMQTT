@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /*
  * Gemeinsamer Testrahmen: bindet alle Module der Bibliothek an den offiziellen Kernel-Stub
- * (symcon/SymconStubs, Submodul tests/stubs, gepinnt auf bf2950f).
+ * (symcon/SymconStubs, Submodul tests/stubs, gepinnt auf be1e942).
  *
  * Einbinden mit require_once __DIR__ . '/harness.php'; Instanzen über neueInstanz().
  * MQTT-Nachrichten gehen über empfange() bzw. spieleMitschnitt() in die Instanz - mit

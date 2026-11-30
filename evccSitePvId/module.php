@@ -79,7 +79,7 @@ class evccSitePvId extends IPSModuleStrict
 
     private function getMqttBaseTopic(): string
     {
-        return $this->ReadPropertyString(self::PROP_TOPIC) . $this->ReadPropertyInteger(self::PROP_SITEPVID) . '/';
+        return $this->topicPrefix() . $this->ReadPropertyInteger(self::PROP_SITEPVID) . '/';
     }
 
     private function shouldBeIgnored(string $lastElement, string $penultimateElement, string $topic, string $MQTTTopic): bool

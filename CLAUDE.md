@@ -34,6 +34,10 @@ evcc-Datenbereich:
   (`evccVehicleName` überschreibt `configurationError()`). Im `status`-Abschnitt der
   form.json stehen nur 201/202; 102 und 104 behalten die Standardtexte von Symcon
   (Hausbrauch). Live am nuc mit Wegwerf-Instanz belegt (30.11.2026).
+  Bei 201/202 verwerfen `prepareMQTTData()` und `mqttCommand()` alles (Schalten endet mit
+  `E_USER_WARNING`): leeres Topic plus ID ergab sonst den Filter `.*1\/.*`. Das Basis-Topic
+  kommt in jedem Modul aus `topicPrefix()` (genau ein abschließender `/`); Test
+  `tests/check-konfigurationsfehler.php`.
 - **`libs/helper/`**: nur die zwei Traits, die die Module wirklich einbinden:
   `MQTTHelper.php` (`prepareMQTTData()`/`mqttCommand()`, Instanzstatus, alle Module) und
   `IdentHelper.php` (Ident-Migration, Ladepunkt und Prognosen). Ungenutzte Helfer
@@ -65,7 +69,7 @@ evcc-Datenbereich:
   zwei echten, von 9.1 abgelehnten Darstellungen aus Neustadt. Ablehnungen bleiben am Modul still,
   sie fallen erst bei der Sync Remote auf.
 - **Modultests gegen den Kernel-Stub:** `tests/stubs` ist das Submodul
-  symcon/SymconStubs, gepinnt auf `bf2950f` (nie `submodule update --remote`).
+  symcon/SymconStubs, gepinnt auf `be1e942` (nie `submodule update --remote`).
   `tests/harness.php` legt Instanzen aller 8 Module an (`neueInstanz($modul, $props)`),
   stellt MQTT-Nachrichten über den echten `ReceiveDataFilter` zu (`empfange()`,
   `spieleMitschnitt()`) und zeichnet Veröffentlichtes in `$gesendet` auf.

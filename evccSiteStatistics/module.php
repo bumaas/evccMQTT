@@ -78,7 +78,7 @@ class evccSiteStatistics extends IPSModuleStrict
 
     private function getMqttBaseTopic(): string
     {
-        return $this->ReadPropertyString(self::PROP_TOPIC) . $this->ReadPropertyString(self::PROP_SCOPE) . '/';
+        return $this->topicPrefix() . $this->ReadPropertyString(self::PROP_SCOPE) . '/';
     }
 
     private function shouldBeIgnored(string $lastElement, string $penultimateElement, string $topic, string $MQTTTopic): bool

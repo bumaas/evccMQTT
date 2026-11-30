@@ -88,7 +88,7 @@ class evccVehicleName extends IPSModuleStrict
 
     private function getMqttBaseTopic(): string
     {
-        return $this->ReadPropertyString(self::PROP_TOPIC) . $this->ReadPropertyString(self::PROP_VEHICLENAME) . '/';
+        return $this->topicPrefix() . $this->ReadPropertyString(self::PROP_VEHICLENAME) . '/';
     }
     private function shouldBeIgnored(string $lastElement, string $penultimateElement, string $topic, string $MQTTTopic): bool
     {
