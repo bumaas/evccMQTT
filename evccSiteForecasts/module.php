@@ -50,6 +50,7 @@ class evccSiteForecasts extends IPSModuleStrict
         $this->RegisterPropertyString(self::PROP_TOPIC, 'evcc/site/forecast/');
 
         $this->registerVariables();
+        $this->registerStatusMessages();
     }
 
     private function registerVariables(): void
@@ -89,6 +90,7 @@ class evccSiteForecasts extends IPSModuleStrict
         $this->SetReceiveDataFilter($requiredRegexMatch);
 
         $this->SetSummary($mqttTopic);
+        $this->watchParent();
     }
 
     private function getMqttBaseTopic(): string

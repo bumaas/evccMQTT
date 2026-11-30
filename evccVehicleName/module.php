@@ -24,6 +24,7 @@ class evccVehicleName extends IPSModuleStrict
     private const string PROP_VEHICLENAME = 'vehicleName';
 
     private const array IGNORED_ELEMENTS = [];
+    private const int   STATUS_NO_VEHICLENAME = 202;
 
 
     public function Create(): void
@@ -34,6 +35,7 @@ class evccVehicleName extends IPSModuleStrict
         $this->RegisterPropertyString(self::PROP_TOPIC, 'evcc/vehicles/');
         $this->RegisterPropertyString(self::PROP_VEHICLENAME, '');
 
+        $this->registerStatusMessages();
     }
 
     private function registerVariables(): void
@@ -72,6 +74,16 @@ class evccVehicleName extends IPSModuleStrict
         $this->SetReceiveDataFilter($requiredRegexMatch);
 
         $this->SetSummary($MQTTTopic);
+        $this->watchParent();
+    }
+
+    /** Ersetzt die Fassung aus MQTTHelper: Ohne Fahrzeugnamen kommt nie ein Topic an. */
+    private function configurationError(): int
+    {
+        if (trim($this->ReadPropertyString(self::PROP_TOPIC), " \t/") === '') {
+            return self::STATUS_NO_TOPIC;
+        }
+        return trim($this->ReadPropertyString(self::PROP_VEHICLENAME)) === '' ? self::STATUS_NO_VEHICLENAME : 0;
     }
 
     private function getMqttBaseTopic(): string

@@ -1,0 +1,29 @@
+{
+    "quelle": "IPS_GetModule(\"{C6D2AEB3-6E1F-4B2E-8E69-3A1A00246850}\") am nuc (Symcon 9.1, Rust), aufgenommen 30.11.2026",
+    "IPS_GetModule": {
+        "Aliases": [],
+        "ChildRequirements": [
+            "{7F7632D9-FA40-4F38-8DEA-C83CD4325A32}"
+        ],
+        "Implemented": [
+            "{7A1272A4-CBDB-46EF-BFC6-DCF4A53D2FC7}",
+            "{043EA491-0325-4ADD-8FC2-A30C8EEB4D3F}"
+        ],
+        "LibraryID": "{0945206A-47AA-4FDD-9093-99051E410E82}",
+        "Limit": 0,
+        "ModuleID": "{C6D2AEB3-6E1F-4B2E-8E69-3A1A00246850}",
+        "ModuleName": "MQTT Server",
+        "ModuleType": 2,
+        "ParentRequirements": [
+            "{C8792760-65CF-4C53-B5C7-A30FCC84FEFE}"
+        ],
+        "Prefix": "MQTT",
+        "Translation": {
+            "de": {
+                "MQTT Server": "MQTT Server"
+            }
+        },
+        "URL": "https://www.symcon.de/en/service/documentation/module-reference/mqtt/",
+        "Vendor": ""
+    }
+}

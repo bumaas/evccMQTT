@@ -37,6 +37,8 @@ foreach ($mitschnitte as $datei) {
         $theme  = 'evccMQTT\\Themes\\' . substr($modul, 4);
         $idents = ($theme . 'Ident')::idents();
         $inst   = neueInstanz($modul, $properties[$modul] ?? []);
+        // Fehler aus der Anlage selbst zählen nicht: ein Fahrzeug ist vor dem Setzen des Namens kurz unvollständig (Status 202)
+        $logsVorher = count($inst->logs());
 
         $erreicht = [];
         $abbruch  = '';
@@ -52,7 +54,7 @@ foreach ($mitschnitte as $datei) {
         }
         pruefe($abbruch === '', "$modul: Mitschnitt ohne Abbruch verarbeitet" . ($abbruch ? " - $abbruch" : ''));
 
-        $fehlerLogs = array_filter($inst->logs(), static fn(array $l): bool => $l['Type'] === KL_ERROR);
+        $fehlerLogs = array_filter(array_slice($inst->logs(), $logsVorher), static fn(array $l): bool => $l['Type'] === KL_ERROR);
         pruefe($fehlerLogs === [], "$modul: keine Fehler im Log" . ($fehlerLogs ? ' - ' . implode(' | ', array_column($fehlerLogs, 'Message')) : ''));
 
         $schreibweise = [];

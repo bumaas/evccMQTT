@@ -10,6 +10,8 @@
     {
       "type": "TestCenter"
     }
+  ],
+  "status": [
+    { "code": 201, "icon": "error", "caption": "No MQTT topic entered" }
   ]
 }
-

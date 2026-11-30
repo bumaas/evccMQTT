@@ -33,6 +33,7 @@ class evccSiteBatteryId extends IPSModuleStrict
         $this->RegisterPropertyString(self::PROP_TOPIC, 'evcc/site/battery/devices/');
         $this->RegisterPropertyInteger(self::PROP_SITEBATTERYID, 1);
 
+        $this->registerStatusMessages();
     }
 
     private function registerVariables(): void
@@ -72,6 +73,7 @@ class evccSiteBatteryId extends IPSModuleStrict
         $this->SetReceiveDataFilter($requiredRegexMatch);
 
         $this->SetSummary($MQTTTopic);
+        $this->watchParent();
     }
 
     private function getMqttBaseTopic(): string

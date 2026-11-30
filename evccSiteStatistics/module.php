@@ -34,6 +34,7 @@ class evccSiteStatistics extends IPSModuleStrict
         $this->RegisterPropertyString(self::PROP_TOPIC, 'evcc/site/statistics/');
         $this->RegisterPropertyString(self::PROP_SCOPE, 'total');
 
+        $this->registerStatusMessages();
     }
 
     private function registerVariables(): void
@@ -72,6 +73,7 @@ class evccSiteStatistics extends IPSModuleStrict
         $this->SetReceiveDataFilter($requiredRegexMatch);
 
         $this->SetSummary($MQTTTopic);
+        $this->watchParent();
     }
 
     private function getMqttBaseTopic(): string

@@ -34,6 +34,7 @@ class evccSitePvId extends IPSModuleStrict
         $this->RegisterPropertyString(self::PROP_TOPIC, 'evcc/site/pv/');
         $this->RegisterPropertyInteger(self::PROP_SITEPVID, 1);
 
+        $this->registerStatusMessages();
     }
 
     private function registerVariables(): void
@@ -73,6 +74,7 @@ class evccSitePvId extends IPSModuleStrict
         $this->SetReceiveDataFilter($requiredRegexMatch);
 
         $this->SetSummary($MQTTTopic);
+        $this->watchParent();
     }
 
     private function getMqttBaseTopic(): string

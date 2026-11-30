@@ -119,6 +119,21 @@ These variables can be switched in Symcon. The module sends the new value to evc
 
 The other modules only display values.
 
+### Instance status
+
+The status of each instance shows whether it can receive data at all:
+
+| Status | Meaning |
+|---|---|
+| 102 Instance is active | The instance is connected to an active MQTT Server and has a topic. |
+| 104 Instance is inactive | The MQTT Server is missing, or it (or its Server Socket) is not active. |
+| 201 No MQTT topic entered | The `topic` field is empty. |
+| 202 No vehicle name entered | evcc vehicle only: `vehicleName` is empty. |
+
+201 and 202 are also written to the log as errors, the fix as "Configuration is valid".
+
+The status does not tell whether evcc actually sends. If it shows 102 and still no values arrive, the cause lies with evcc itself or with topic and ID (see below).
+
 ### Common mistakes
 
 - wrong topic prefix

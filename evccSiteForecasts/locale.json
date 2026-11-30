@@ -1,6 +1,8 @@
 {
   "translations": {
     "de": {
+      "Configuration is valid": "Konfiguration ist gültig",
+      "No MQTT topic entered": "Kein MQTT Topic eingetragen",
       "MQTT Topic": "MQTT Topic",
       "Forecast CO2": "Prognose CO₂",
       "Forecast Feed-in": "Prognose Einspeisung",
@@ -17,6 +19,8 @@
       "Forecast Solar Timeseries": "Prognose Solar Zeitreihe"
     },
     "en": {
+      "Configuration is valid": "Configuration is valid",
+      "No MQTT topic entered": "No MQTT topic entered",
       "MQTT Topic": "MQTT Topic",
       "Forecast CO2": "Forecast CO2",
       "Forecast Feed-in": "Forecast Feed-in",

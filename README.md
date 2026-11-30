@@ -121,6 +121,21 @@ Diese Variablen lassen sich in Symcon schalten. Das Modul sendet den neuen Wert 
 
 Die übrigen Module zeigen nur Werte an.
 
+### Instanzstatus
+
+Der Status jeder Instanz zeigt, ob sie überhaupt Daten bekommen kann:
+
+| Status | Bedeutung |
+|---|---|
+| 102 Instanz ist aktiv | Die Instanz hängt an einem aktiven MQTT Server und hat ein Topic. |
+| 104 Instanz ist inaktiv | Es fehlt der MQTT Server, oder er (bzw. sein Server Socket) ist nicht aktiv. |
+| 201 Kein MQTT Topic eingetragen | Das Feld `topic` ist leer. |
+| 202 Kein Fahrzeugname eingetragen | Nur evcc Fahrzeug: `vehicleName` ist leer. |
+
+201 und 202 stehen zusätzlich als Fehler im Log, die Behebung als „Konfiguration ist gültig“.
+
+Ob evcc tatsächlich sendet, zeigt der Status nicht. Steht er auf 102 und es kommen trotzdem keine Werte, liegt es an evcc selbst oder an Topic und ID (siehe unten).
+
 ### Typische Fehlerquellen
 
 - falsches Topic-Präfix

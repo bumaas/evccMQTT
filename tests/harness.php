@@ -119,6 +119,25 @@ trait EvccHarness
     {
         $this->RequestAction($Ident, $Wert);
     }
+
+    /** Registrierte Nachrichten (SenderID => Nachrichten-IDs), wie GetMessageList() sie liefert. */
+    public function nachrichten(): array
+    {
+        return $this->GetMessageList();
+    }
+
+    public function status(): int
+    {
+        return IPS_GetInstance($this->InstanceID)['InstanceStatus'];
+    }
+}
+
+/**
+ * Stellvertreter für den eingebauten MQTT Server. Der Kernel-Stub kennt ihn nicht; die Kenndaten
+ * (Implemented, ChildRequirements …) stammen aus dem Mitschnitt tests/fixtures/mqtt-server-modul.json.
+ */
+final class MQTTServer extends IPSModuleStrict
+{
 }
 
 final class evccLoadPointIdHarness extends evccLoadPointId { use EvccHarness; }
@@ -191,6 +210,81 @@ function spieleMitschnitt(object $instanz, string $name): int
         $n += empfange($instanz, $m['topic'], $m['payload'], $m['retain']) ? 1 : 0;
     }
     return $n;
+}
+
+/**
+ * Legt einen MQTT Server mit dem angegebenen Status an und gibt seine ID zurück. Beim ersten Aufruf
+ * lernt der ModuleLoader des Stubs die evcc-Module und den MQTT Server kennen; ohne das verweigert
+ * IPS_ConnectInstance die Verbindung.
+ */
+function neuerMqttServer(int $status = IS_ACTIVE): int
+{
+    static $geladen = false;
+    if (!$geladen) {
+        IPS\ModuleLoader::loadLibrary(dirname(__DIR__) . '/library.json');
+        $m      = json_decode(file_get_contents(__DIR__ . '/fixtures/mqtt-server-modul.json'), true, 512, JSON_THROW_ON_ERROR)['IPS_GetModule'];
+        $ordner = sys_get_temp_dir() . '/evccMQTT-stub-mqttserver-' . getmypid();
+        if (!is_dir($ordner)) {
+            mkdir($ordner);
+        }
+        file_put_contents($ordner . '/module.json', json_encode([
+            'id'                 => $m['ModuleID'],
+            'name'               => $m['ModuleName'],
+            'type'               => $m['ModuleType'],
+            'vendor'             => $m['Vendor'],
+            'aliases'            => $m['Aliases'],
+            'parentRequirements' => $m['ParentRequirements'],
+            'childRequirements'  => $m['ChildRequirements'],
+            'implemented'        => $m['Implemented'],
+            'prefix'             => $m['Prefix'],
+            'url'                => $m['URL'],
+        ], JSON_THROW_ON_ERROR));
+        file_put_contents($ordner . '/module.php', "<?php\n// Klasse MQTTServer steht in tests/harness.php\n");
+        IPS\ModuleLoader::loadSingleModule($ordner, $m['LibraryID']);
+        $geladen = true;
+    }
+    $info = IPS\ModuleLoader::getModule('{C6D2AEB3-6E1F-4B2E-8E69-3A1A00246850}');
+    $id   = IPS\ObjectManager::registerObject(1 /* Instance */);
+    IPS\InstanceManager::createInstance($id, $info);
+    IPS\InstanceManager::setStatus($id, $status);
+    return $id;
+}
+
+/**
+ * Stellt eine Kernel-Nachricht so zu wie der Kernel: nur wenn die Instanz sie für diesen Sender
+ * registriert hat. Rückgabe: true, wenn MessageSink aufgerufen wurde.
+ */
+function zustellen(object $instanz, int $sender, int $nachricht, array $daten = []): bool
+{
+    if (!in_array($nachricht, $instanz->nachrichten()[$sender] ?? [], true)) {
+        return false;
+    }
+    $instanz->MessageSink(0, $sender, $nachricht, $daten);
+    return true;
+}
+
+/** Setzt den Status eines MQTT Servers und meldet IM_CHANGESTATUS an die angegebenen Kinder. */
+function serverStatus(int $server, int $status, object ...$kinder): void
+{
+    IPS\InstanceManager::setStatus($server, $status);
+    foreach ($kinder as $kind) {
+        zustellen($kind, $server, IM_CHANGESTATUS, [$status]);
+    }
+}
+
+/** Verbindet eine Instanz mit einem Parent und meldet FM_CONNECT an sie selbst. */
+function verbinde(object $instanz, int $parent): void
+{
+    IPS_ConnectInstance($instanz->id(), $parent);
+    zustellen($instanz, $instanz->id(), FM_CONNECT, [$parent]);
+}
+
+/** Trennt eine Instanz von ihrem Parent und meldet FM_DISCONNECT an sie selbst. */
+function trenne(object $instanz): void
+{
+    $parent = IPS_GetInstance($instanz->id())['ConnectionID'];
+    IPS_DisconnectInstance($instanz->id());
+    zustellen($instanz, $instanz->id(), FM_DISCONNECT, [$parent]);
 }
 
 $pruefungen = 0;

@@ -1,6 +1,8 @@
 {
   "translations": {
     "de": {
+      "Configuration is valid": "Konfiguration ist gültig",
+      "No MQTT topic entered": "Kein MQTT Topic eingetragen",
       "MQTT Topic": "MQTT Topic",
       "Scope": "Zeitraum",
       "30d": "30 Tage",
@@ -13,6 +15,8 @@
       "solarPercentage": "Solar-Anteil"
     },
     "en": {
+      "Configuration is valid": "Configuration is valid",
+      "No MQTT topic entered": "No MQTT topic entered",
       "MQTT Topic": "MQTT Topic",
       "Scope": "Scope",
       "30d": "30 days",

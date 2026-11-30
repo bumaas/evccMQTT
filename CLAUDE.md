@@ -26,8 +26,16 @@ evcc-Datenbereich:
   Topic-Endelemente auf Idents, `RequestAction()` published `<topic>/<ident>/set`.
 - **Presentations statt Profile**: `IPS_PRESENTATION` enthält direkt die
   `VARIABLE_PRESENTATION_*`-Arrays (Legacy-Profile gibt es nicht mehr).
+- **Instanzstatus** (alle Module, Code in `MQTTHelper`): `registerStatusMessages()` am
+  **Ende** von `Create()` (nach `SetStatus` ist die Instanz nicht mehr IS_CREATING, dann
+  wirft der Stub bei jedem `Register*`), `watchParent()` am Ende von `ApplyChanges()`.
+  Hop-by-Hop: IM_CHANGESTATUS auf dem Parent, FM_CONNECT/FM_DISCONNECT auf sich selbst.
+  102 aktiv, 104 kein aktiver MQTT Server, 201 Topic leer, 202 Fahrzeugname leer
+  (`evccVehicleName` überschreibt `configurationError()`). Im `status`-Abschnitt der
+  form.json stehen nur 201/202; 102 und 104 behalten die Standardtexte von Symcon
+  (Hausbrauch). Live am nuc mit Wegwerf-Instanz belegt (30.11.2026).
 - **`libs/helper/`**: nur die zwei Traits, die die Module wirklich einbinden:
-  `MQTTHelper.php` (`prepareMQTTData()`/`mqttCommand()`, alle Module) und
+  `MQTTHelper.php` (`prepareMQTTData()`/`mqttCommand()`, Instanzstatus, alle Module) und
   `IdentHelper.php` (Ident-Migration, Ladepunkt und Prognosen). Ungenutzte Helfer
   nicht wieder ablegen; ein Store-Reviewer greppt auch toten Code (der frühere
   WebhookHelper rief `IPS_SetProperty` auf).
@@ -62,6 +70,11 @@ evcc-Datenbereich:
   stellt MQTT-Nachrichten über den echten `ReceiveDataFilter` zu (`empfange()`,
   `spieleMitschnitt()`) und zeichnet Veröffentlichtes in `$gesendet` auf.
   Neue Module in `MODULE` eintragen — `check-variable-registration.php` schlägt sonst fehl.
+  Der Stub verschickt keine Kernel-Nachrichten und kennt keinen MQTT Server:
+  `neuerMqttServer()` legt einen Stellvertreter mit den Kenndaten aus dem Mitschnitt
+  `tests/fixtures/mqtt-server-modul.json` an, `zustellen()`/`verbinde()`/`trenne()`/
+  `serverStatus()` liefern Nachrichten nur bei bestehender Registrierung aus
+  (`tests/check-instance-status.php`).
 - **Fixtures sind echte Mitschnitte** (`tests/fixtures/evcc-<version>.json`), aufgenommen
   mit `tests/tools/mitschnitt.php aufnehmen` **während eines evcc-Neustarts** (sonst
   fehlen die Konfigurationswerte) und mit `… ablegen` anonymisiert (Standortname,

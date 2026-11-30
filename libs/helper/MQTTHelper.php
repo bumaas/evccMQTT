@@ -95,4 +95,80 @@ trait MQTTHelper
         return $mqtt;
     }
 
+    /*
+     * Instanzstatus: zeigt, ob die Instanz Daten bekommen kann.
+     * 102 alles in Ordnung, 104 MQTT Server fehlt oder ist nicht aktiv, ab 201 fehlt eine Angabe
+     * im Formular (Texte im status-Abschnitt der form.json).
+     * Den MQTT Server verfolgt die Instanz Hop für Hop: IM_CHANGESTATUS auf dem Parent,
+     * FM_CONNECT/FM_DISCONNECT auf sich selbst (Vorbild MQTT Client).
+     */
+    private const int STATUS_NO_TOPIC = 201;
+
+    /** Fehlerstatus => [Text wie in der form.json, Formularfeld]; steht beim Eintreten auch im Log (MCP-Regel 3). */
+    private const array STATUS_LOG = [
+        201 => ['No MQTT topic entered', 'topic'],
+        202 => ['No vehicle name entered', 'vehicleName'],
+    ];
+
+    /** Im Create() aufrufen. */
+    private function registerStatusMessages(): void
+    {
+        $this->SetStatus(IS_INACTIVE);
+        $this->RegisterMessage($this->InstanceID, FM_CONNECT);
+        $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
+    }
+
+    /** Im ApplyChanges() und bei FM_CONNECT/FM_DISCONNECT: Registrierung auf den aktuellen Parent umziehen, Status neu setzen. */
+    private function watchParent(): void
+    {
+        $parentID = IPS_GetInstance($this->InstanceID)['ConnectionID'];
+        foreach ($this->GetMessageList() as $senderID => $messages) {
+            if ($senderID !== $parentID && in_array(IM_CHANGESTATUS, $messages, true)) {
+                $this->UnregisterMessage($senderID, IM_CHANGESTATUS);
+            }
+        }
+        if ($parentID > 0) {
+            $this->RegisterMessage($parentID, IM_CHANGESTATUS);
+        }
+        $this->updateInstanceStatus();
+    }
+
+    /** Fehlende Angabe im Formular als Statuscode, 0 wenn alles da ist. Module mit weiteren Pflichtfeldern überschreiben das. */
+    private function configurationError(): int
+    {
+        return trim($this->ReadPropertyString('topic'), " \t/") === '' ? self::STATUS_NO_TOPIC : 0;
+    }
+
+    private function updateInstanceStatus(): void
+    {
+        $status = $this->configurationError();
+        if ($status === 0) {
+            $status = $this->HasActiveParent() ? IS_ACTIVE : IS_INACTIVE;
+        }
+        $alt = $this->GetStatus();
+        if ($alt === $status) {
+            return;
+        }
+        $this->SendDebug(__FUNCTION__, sprintf('Status %d -> %d', $alt, $status), 0);
+        $this->SetStatus($status);
+        if ($status >= IS_EBASE) {
+            [$text, $feld] = self::STATUS_LOG[$status];
+            $this->LogMessage(sprintf('%s (%s = "%s")', $this->Translate($text), $feld, $this->ReadPropertyString($feld)), KL_ERROR);
+        } elseif ($alt >= IS_EBASE) {
+            $this->LogMessage($this->Translate('Configuration is valid'), KL_MESSAGE);
+        }
+    }
+
+    public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
+    {
+        switch ($Message) {
+            case FM_CONNECT:
+            case FM_DISCONNECT:
+                $this->watchParent();
+                break;
+            case IM_CHANGESTATUS:
+                $this->updateInstanceStatus();
+                break;
+        }
+    }
 }

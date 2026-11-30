@@ -48,6 +48,7 @@ class evccLoadPointId extends IPSModuleStrict
         $this->RegisterPropertyInteger(self::PROP_LOADPOINTID, 1);
 
         $this->RegisterAttributeBoolean(self::ATTR_SMART_MODES, false);
+        $this->registerStatusMessages();
     }
 
     private function registerVariables(): void
@@ -98,6 +99,7 @@ class evccLoadPointId extends IPSModuleStrict
         $this->SetReceiveDataFilter($requiredRegexMatch);
 
         $this->SetSummary($MQTTTopic);
+        $this->watchParent();
     }
 
     private function getMqttBaseTopic(): string

@@ -1,6 +1,8 @@
 {
     "translations": {
         "de": {
+            "Configuration is valid": "Konfiguration ist gültig",
+            "No MQTT topic entered": "Kein MQTT Topic eingetragen",
             "MQTT Topic": "MQTT Topic",
             "Battery ID": "Batterie ID",
             "Power": "Leistung",
