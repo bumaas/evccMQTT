@@ -40,7 +40,8 @@ evcc-Datenbereich:
   (Buffer `StatusNeu`, gesetzt in `Create()` bei KR_READY ohne Kinder), wohl aber nach Neustart und
   Modul-Reload; „Configuration is valid“ nur, wenn der Fehler im Log stand (Buffer `StatusGemeldet`).
   Entscheidung Burkhard 30.11.2026; Neustart im Test über `neustart()` in `tests/harness.php`. Das Basis-Topic
-  kommt in jedem Modul aus `topicPrefix()` (genau ein abschließender `/`); Test
+  kommt in jedem Modul aus `topicPrefix()` (genau ein abschließender `/`; Leerzeichen und `/` am Ende fallen
+  zusammen weg, ein Feld nur aus Trennern wie `/ /` ergibt 201); Test
   `tests/check-konfigurationsfehler.php`.
 - **`libs/helper/`**: nur die zwei Traits, die die Module wirklich einbinden:
   `MQTTHelper.php` (`prepareMQTTData()`/`mqttCommand()`, Instanzstatus, alle Module) und

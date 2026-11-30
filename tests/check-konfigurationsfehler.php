@@ -98,6 +98,23 @@ foreach ($mitschnitte as $datei) {
         pruefe($ist === $soll, sprintf('%s: Topic "%s" mit Leerzeichen schreibt dieselben Variablen (%d statt %d)',
             $modul, $randProps['topic'], count($ist), count($soll)));
 
+        // Leerzeichen vor dem abschließenden Schrägstrich zählen ebenso wenig
+        // (Code-Review 30.11.2026, Befund 2: Basis-Topic "evcc/loadpoints /1/", Status 102 ohne Daten)
+        $vorSchraegstrich = rtrim($standard, '/') . ' /';
+        $vor              = neueInstanz($modul, ['topic' => $vorSchraegstrich] + $props);
+        spieleMitschnitt($vor, $name);
+        $ist = $vor->geschrieben();
+        sort($ist);
+        pruefe($ist === $soll, sprintf('%s: Topic "%s" schreibt dieselben Variablen (%d statt %d)',
+            $modul, $vorSchraegstrich, count($ist), count($soll)));
+
+        // Topic nur aus Schrägstrichen und Leerzeichen ist leer: Status 201 wie in Beta 54
+        // (Code-Review 30.11.2026, Befund 1: build 55 zeigte 102 und das Basis-Topic "/ /")
+        foreach (['/', '/ /', ' / / ', "\t/"] as $nurTrenner) {
+            $t = neueInstanz($modul, ['topic' => $nurTrenner] + $props);
+            pruefe($t->status() === 201, sprintf('%s: Topic "%s" -> Status 201 (ist %d)', $modul, $nurTrenner, $t->status()));
+        }
+
         // Topic leer: Status 201, nichts wird verarbeitet
         $leer = neueInstanz($modul, ['topic' => ''] + $props);
         pruefe($leer->status() === 201, "$modul: leeres Topic -> Status 201 (ist {$leer->status()})");

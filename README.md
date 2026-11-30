@@ -59,7 +59,7 @@ Wenn keine Daten ankommen, liegt die Ursache meist hier oder im Topic-Präfix.
 ### MQTT Topic Basis
 
 Standardmäßig verwenden die Module das Topic-Präfix `evcc/`; das vollständige Standard-Topic je Modul steht unten.  
-Ist in evcc ein anderes Präfix konfiguriert, muss `topic` in den Instanzen entsprechend angepasst werden. Der abschließende Schrägstrich darf fehlen, `evcc/loadpoints` und `evcc/loadpoints/` wirken gleich. Leerzeichen am Anfang oder Ende von Topic und Fahrzeugname zählen nicht.
+Ist in evcc ein anderes Präfix konfiguriert, muss `topic` in den Instanzen entsprechend angepasst werden. Der abschließende Schrägstrich darf fehlen, `evcc/loadpoints` und `evcc/loadpoints/` wirken gleich. Leerzeichen am Anfang oder Ende von Topic und Fahrzeugname zählen nicht, auch nicht vor dem abschließenden Schrägstrich.
 
 ### Modul-spezifische Felder
 
@@ -132,7 +132,7 @@ Der Status jeder Instanz zeigt, ob sie überhaupt Daten bekommen kann:
 | 201 Kein MQTT Topic eingetragen | Das Feld `topic` ist leer. |
 | 202 Kein Fahrzeugname eingetragen | Nur evcc Fahrzeug: `vehicleName` ist leer. |
 
-201 und 202 stehen zusätzlich als Fehler im Log, die Behebung als „Konfiguration ist gültig“. Beim Anlegen einer Instanz fehlt der Fahrzeugname meist noch, das zeigt dann nur der Status; nach einem Neustart von Symcon steht eine weiter unvollständige Instanz wieder im Log. Solange einer der beiden ansteht, verarbeitet die Instanz keine Nachrichten, und das Schalten einer Variable endet mit einer Warnung statt mit einem Befehl an evcc.
+201 und 202 stehen zusätzlich als Fehler im Log, die Behebung als „Konfiguration ist gültig“. Fehlt beim Anlegen einer Instanz eine Angabe, etwa der Fahrzeugname, zeigt das nur der Status; nach einem Neustart von Symcon steht eine weiter unvollständige Instanz wieder im Log. Solange einer der beiden ansteht, verarbeitet die Instanz keine Nachrichten, und das Schalten einer Variable endet mit einer Warnung statt mit einem Befehl an evcc.
 
 Ob evcc tatsächlich sendet, zeigt der Status nicht. Steht er auf 102 und es kommen trotzdem keine Werte, liegt es an evcc selbst oder an Topic und ID (siehe unten).
 

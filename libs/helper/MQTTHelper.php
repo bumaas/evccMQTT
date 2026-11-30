@@ -157,10 +157,14 @@ trait MQTTHelper
         $this->updateInstanceStatus();
     }
 
-    /** Das Feld topic mit genau einem abschließenden Schrägstrich: "evcc/loadpoints" meint dasselbe wie "evcc/loadpoints/". */
+    /**
+     * Das Feld topic mit genau einem abschließenden Schrägstrich: "evcc/loadpoints" meint dasselbe wie "evcc/loadpoints/".
+     * Leerzeichen am Rand zählen nicht, auch nicht vor dem Schrägstrich ("evcc/loadpoints /"). Ein Feld nur aus
+     * Schrägstrichen und Leerzeichen ergibt "/" und damit Status 201.
+     */
     private function topicPrefix(): string
     {
-        return rtrim(trim($this->ReadPropertyString('topic')), '/') . '/';
+        return rtrim(trim($this->ReadPropertyString('topic')), " \t\n\r\0\x0B/") . '/';
     }
 
     /** Fehlende Angabe im Formular als Statuscode, 0 wenn alles da ist. Module mit weiteren Pflichtfeldern überschreiben das. */
