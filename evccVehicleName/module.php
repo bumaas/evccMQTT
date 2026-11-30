@@ -73,14 +73,14 @@ class evccVehicleName extends IPSModuleStrict
         $this->SendDebug(__FUNCTION__, 'ReceiveDataFilter: ' . $requiredRegexMatch, 0);
         $this->SetReceiveDataFilter($requiredRegexMatch);
 
-        $this->SetSummary($MQTTTopic);
+        $this->SetSummary($this->configurationError() === 0 ? $MQTTTopic : '');
         $this->watchParent();
     }
 
     /** Ersetzt die Fassung aus MQTTHelper: Ohne Fahrzeugnamen kommt nie ein Topic an. */
     private function configurationError(): int
     {
-        if (trim($this->ReadPropertyString(self::PROP_TOPIC), " \t/") === '') {
+        if (trim($this->topicPrefix(), '/') === '') {
             return self::STATUS_NO_TOPIC;
         }
         return trim($this->ReadPropertyString(self::PROP_VEHICLENAME)) === '' ? self::STATUS_NO_VEHICLENAME : 0;
@@ -88,7 +88,7 @@ class evccVehicleName extends IPSModuleStrict
 
     private function getMqttBaseTopic(): string
     {
-        return $this->topicPrefix() . $this->ReadPropertyString(self::PROP_VEHICLENAME) . '/';
+        return $this->topicPrefix() . trim($this->ReadPropertyString(self::PROP_VEHICLENAME)) . '/';
     }
     private function shouldBeIgnored(string $lastElement, string $penultimateElement, string $topic, string $MQTTTopic): bool
     {

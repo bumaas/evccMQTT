@@ -38,9 +38,26 @@ foreach (MODULE as $modul) {
         pruefe(($codes[$code] ?? '') !== '', "$modul: form.json beschreibt Status $code");
     }
 
+    // Jeder eigene Fehlerstatus der Klasse (Konstante STATUS_* ab 200) hat Logtext und Formulartext,
+    // und beide sind derselbe Schlüssel (Code-Review 30.11.2026, Befund 4: STATUS_LOG ohne Rückfall)
+    $klasse    = new ReflectionClass($modul);
+    $statusLog = $klasse->getConstant('STATUS_LOG');
+    foreach ($klasse->getConstants() as $name => $wert) {
+        if (str_starts_with($name, 'STATUS_') && is_int($wert) && $wert >= IS_EBASE) {
+            pruefe(isset($statusLog[$wert]), "$modul: $name ($wert) hat einen Eintrag in STATUS_LOG");
+            pruefe(($codes[$wert] ?? null) === ($statusLog[$wert][0] ?? ''), "$modul: Logtext und form.json-Text für $wert sind gleich");
+        }
+    }
+
+    // Anlegen mit den Vorgaben schreibt keinen Fehler ins Log, auch wenn eine Pflichtangabe noch fehlt:
+    // Den Status sieht der Anwender im Formular (Code-Review 30.11.2026, Befund 2)
+    $frisch = neueInstanz($modul);
+    $fehlerBeimAnlegen = array_column(array_filter($frisch->logs(), static fn(array $l): bool => $l['Type'] === KL_ERROR), 'Message');
+    pruefe($fehlerBeimAnlegen === [], "$modul: Anlegen schreibt keinen Fehler ins Log (" . json_encode($fehlerBeimAnlegen, JSON_UNESCAPED_UNICODE) . ')');
+
     // ohne Parent
     $m = neueInstanz($modul, GUELTIG[$modul] ?? []);
-    $logsNachAnlegen = count($m->logs()); // ein Fahrzeug ist vor dem Setzen des Namens kurz auf 202
+    $logsNachAnlegen = count($m->logs());
     pruefe($m->status() === IS_INACTIVE, "$modul: ohne MQTT Server Status 104 (ist {$m->status()})");
     pruefe(in_array(FM_CONNECT, $m->nachrichten()[$m->id()] ?? [], true), "$modul: FM_CONNECT auf sich selbst registriert");
     pruefe(in_array(FM_DISCONNECT, $m->nachrichten()[$m->id()] ?? [], true), "$modul: FM_DISCONNECT auf sich selbst registriert");
@@ -100,6 +117,20 @@ foreach (MODULE as $modul) {
     $neu = neueLogs($m, $vorher);
     pruefe(count($neu) === 1 && $neu[0]['Type'] === KL_MESSAGE && str_contains($neu[0]['Message'], 'Configuration is valid'),
         "$modul: Behebung wird einmal gemeldet (" . json_encode(array_column($neu, 'Message'), JSON_UNESCAPED_UNICODE) . ')');
+
+    // Neustart: Eine gültige Instanz bleibt still, ein Fehler steht danach erneut im Log
+    $vorher = count($m->logs());
+    $m      = neustart($m);
+    pruefe($m->status() === IS_ACTIVE, "$modul: nach dem Neustart Status 102 (ist {$m->status()})");
+    pruefe(neueLogs($m, $vorher) === [], "$modul: Neustart mit gültiger Konfiguration schreibt nichts ins Log ("
+        . json_encode(array_column(neueLogs($m, $vorher), 'Message'), JSON_UNESCAPED_UNICODE) . ')');
+    IPS_SetProperty($m->id(), 'topic', '');
+    IPS_ApplyChanges($m->id());
+    $vorher = count($m->logs());
+    $m      = neustart($m);
+    $neu    = neueLogs($m, $vorher);
+    pruefe($m->status() === KEIN_TOPIC && count($neu) === 1 && $neu[0]['Type'] === KL_ERROR && str_contains($neu[0]['Message'], 'No MQTT topic entered'),
+        "$modul: nach dem Neustart steht 201 erneut einmal im Log (" . json_encode(array_column($neu, 'Message'), JSON_UNESCAPED_UNICODE) . ')');
 }
 
 /** Logzeilen der Instanz ab Position $ab. */
@@ -112,11 +143,36 @@ echo "== evccVehicleName ohne Namen\n";
 $fz = neueInstanz('evccVehicleName');
 verbinde($fz, neuerMqttServer(IS_ACTIVE));
 pruefe($fz->status() === KEIN_FAHRZEUGNAME, "evccVehicleName: ohne Fahrzeugnamen Status 202 (ist {$fz->status()})");
-$fehlerLog = array_values(array_filter($fz->logs(), fn($l) => $l['Type'] === KL_ERROR));
-pruefe(count($fehlerLog) === 1 && str_contains($fehlerLog[0]['Message'], 'No vehicle name entered') && str_contains($fehlerLog[0]['Message'], 'vehicleName'),
-    'evccVehicleName: Status 202 steht einmal als Fehler mit Feldname im Log (' . json_encode(array_column($fehlerLog, 'Message'), JSON_UNESCAPED_UNICODE) . ')');
+// Beim Anlegen ist der Name noch leer; das zeigt der Status, eine Logzeile wäre Rauschen (Burkhard 30.11.2026)
+pruefe($fz->logs() === [], 'evccVehicleName: Anlegen ohne Namen schreibt nichts ins Log ('
+    . json_encode(array_column($fz->logs(), 'Message'), JSON_UNESCAPED_UNICODE) . ')');
+// Nach einem Neustart steht eine weiter unvollständige Instanz im Log
+$vorher    = count($fz->logs());
+$fz        = neustart($fz);
+$fehlerLog = neueLogs($fz, $vorher);
+pruefe($fz->status() === KEIN_FAHRZEUGNAME, "evccVehicleName: nach dem Neustart weiter Status 202 (ist {$fz->status()})");
+pruefe(count($fehlerLog) === 1 && $fehlerLog[0]['Type'] === KL_ERROR && str_contains($fehlerLog[0]['Message'], 'No vehicle name entered') && str_contains($fehlerLog[0]['Message'], 'vehicleName'),
+    'evccVehicleName: nach dem Neustart steht 202 einmal als Fehler mit Feldname im Log (' . json_encode(array_column($fehlerLog, 'Message'), JSON_UNESCAPED_UNICODE) . ')');
+$vorher = count($fz->logs());
 IPS_SetProperty($fz->id(), 'vehicleName', 'db:6');
 IPS_ApplyChanges($fz->id());
 pruefe($fz->status() === IS_ACTIVE, "evccVehicleName: mit Fahrzeugnamen Status 102 (ist {$fz->status()})");
+$neu = neueLogs($fz, $vorher);
+pruefe(count($neu) === 1 && str_contains($neu[0]['Message'], 'Configuration is valid'), 'evccVehicleName: Behebung nach dem Neustart wird gemeldet ('
+    . json_encode(array_column($neu, 'Message'), JSON_UNESCAPED_UNICODE) . ')');
+
+echo "== evccVehicleName: Name gleich nach dem Anlegen eingetragen und wieder gelöscht\n";
+$fz = neueInstanz('evccVehicleName');
+verbinde($fz, neuerMqttServer(IS_ACTIVE));
+IPS_SetProperty($fz->id(), 'vehicleName', 'db:6');
+IPS_ApplyChanges($fz->id());
+pruefe($fz->status() === IS_ACTIVE, "evccVehicleName: Name eingetragen -> Status 102 (ist {$fz->status()})");
+pruefe($fz->logs() === [], 'evccVehicleName: keine Behebung gemeldet, wo kein Fehler im Log stand ('
+    . json_encode(array_column($fz->logs(), 'Message'), JSON_UNESCAPED_UNICODE) . ')');
+IPS_SetProperty($fz->id(), 'vehicleName', '');
+IPS_ApplyChanges($fz->id());
+$neu = $fz->logs();
+pruefe(count($neu) === 1 && $neu[0]['Type'] === KL_ERROR && str_contains($neu[0]['Message'], 'No vehicle name entered'),
+    'evccVehicleName: Name später gelöscht -> 202 steht im Log (' . json_encode(array_column($neu, 'Message'), JSON_UNESCAPED_UNICODE) . ')');
 
 ergebnis();

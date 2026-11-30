@@ -35,7 +35,11 @@ evcc-Datenbereich:
   form.json stehen nur 201/202; 102 und 104 behalten die Standardtexte von Symcon
   (Hausbrauch). Live am nuc mit Wegwerf-Instanz belegt (30.11.2026).
   Bei 201/202 verwerfen `prepareMQTTData()` und `mqttCommand()` alles (Schalten endet mit
-  `E_USER_WARNING`): leeres Topic plus ID ergab sonst den Filter `.*1\/.*`. Das Basis-Topic
+  `E_USER_WARNING`, das Debug nennt jede verworfene Nachricht), die Kurzinfo bleibt leer: leeres
+  Topic plus ID ergab sonst den Filter `.*1\/.*`. Ins Log kommt ein Fehlerstatus nicht beim Anlegen
+  (Buffer `StatusNeu`, gesetzt in `Create()` bei KR_READY ohne Kinder), wohl aber nach Neustart und
+  Modul-Reload; „Configuration is valid“ nur, wenn der Fehler im Log stand (Buffer `StatusGemeldet`).
+  Entscheidung Burkhard 30.11.2026; Neustart im Test über `neustart()` in `tests/harness.php`. Das Basis-Topic
   kommt in jedem Modul aus `topicPrefix()` (genau ein abschließender `/`); Test
   `tests/check-konfigurationsfehler.php`.
 - **`libs/helper/`**: nur die zwei Traits, die die Module wirklich einbinden:

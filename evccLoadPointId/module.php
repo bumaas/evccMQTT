@@ -98,7 +98,7 @@ class evccLoadPointId extends IPSModuleStrict
         $this->SendDebug(__FUNCTION__, 'ReceiveDataFilter: ' . $requiredRegexMatch, 0);
         $this->SetReceiveDataFilter($requiredRegexMatch);
 
-        $this->SetSummary($MQTTTopic);
+        $this->SetSummary($this->configurationError() === 0 ? $MQTTTopic : '');
         $this->watchParent();
     }
 

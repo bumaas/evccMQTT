@@ -287,6 +287,36 @@ function trenne(object $instanz): void
     zustellen($instanz, $instanz->id(), FM_DISCONNECT, [$parent]);
 }
 
+/**
+ * Bildet einen Neustart von Symcon nach: Der Objektbaum (Variablen, Verbindung, Log) bleibt, die
+ * Instanz bekommt ein neues Modulobjekt, und Create() und ApplyChanges() laufen wie beim Kernelstart
+ * mit den gespeicherten Properties. Der Stub kennt keinen Neustart; der Status wird dafür auf
+ * IS_CREATING zurückgesetzt, sonst verweigert er die Register*-Aufrufe aus Create().
+ * Rückgabe: das neue Modulobjekt.
+ */
+function neustart(object $instanz): object
+{
+    $id     = $instanz->id();
+    $konfig = json_decode(IPS_GetConfiguration($id), true, 512, JSON_THROW_ON_ERROR);
+    $r      = new ReflectionClass(IPS\InstanceManager::class);
+
+    $instanzen                         = $r->getProperty('instances')->getValue();
+    $instanzen[$id]['InstanceStatus'] = IS_CREATING;
+    $r->getProperty('instances')->setValue(null, $instanzen);
+
+    $neu             = new (get_class($instanz))($id);
+    $objekte         = $r->getProperty('interfaces')->getValue();
+    $objekte[$id]    = $neu;
+    $r->getProperty('interfaces')->setValue(null, $objekte);
+
+    $neu->Create();
+    foreach ($konfig as $name => $wert) {
+        IPS_SetProperty($id, $name, $wert);
+    }
+    $neu->ApplyChanges();
+    return $neu;
+}
+
 $pruefungen = 0;
 $fehler     = [];
 function pruefe(bool $ok, string $text): void

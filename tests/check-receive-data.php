@@ -52,16 +52,9 @@ foreach ($mitschnitte as $datei) {
         }
         pruefe($abbruch === '', "$modul: Mitschnitt ohne Abbruch verarbeitet" . ($abbruch ? " - $abbruch" : ''));
 
-        // Alle Fehler ab dem Anlegen zählen. Ausgenommen ist nur die eine Zeile, mit der ein Fahrzeug
-        // vor dem Setzen des Namens kurz auf 202 steht (neueInstanz setzt die Properties erst danach).
+        // Alle Fehler ab dem Anlegen zählen, auch die aus Create/ApplyChanges. Dass ein Fahrzeug vor dem
+        // Setzen des Namens kurz auf 202 steht, gehört nicht ins Log (check-instance-status.php).
         $fehlerLogs = array_values(array_filter($inst->logs(), static fn(array $l): bool => $l['Type'] === KL_ERROR));
-        if ($modul === 'evccVehicleName') {
-            $erwartet = array_search(true, array_map(static fn(array $l): bool => str_contains($l['Message'], 'No vehicle name entered'), $fehlerLogs), true);
-            pruefe($erwartet !== false, "$modul: Status 202 vor dem Setzen des Namens steht im Log");
-            if ($erwartet !== false) {
-                unset($fehlerLogs[$erwartet]);
-            }
-        }
         pruefe($fehlerLogs === [], "$modul: keine Fehler im Log" . ($fehlerLogs ? ' - ' . implode(' | ', array_column($fehlerLogs, 'Message')) : ''));
 
         $schreibweise = [];

@@ -12,6 +12,9 @@ declare(strict_types=1);
  *  - Ein Topic ohne abschließenden Schrägstrich ("evcc/loadpoints") meint dasselbe wie mit
  *    ("evcc/loadpoints/"). Vorher stand die Instanz auf 102, bekam aber nie Daten
  *    (Basis-Topic `evcc/loadpoints1/`).
+ *  - Leerzeichen am Rand von Topic und Fahrzeugname zählen nicht (Nachreview 30.11.2026, Befund 1).
+ *  - Bei 201 nennt das Debug jede verworfene Nachricht mit dem Grund, und die Kurzinfo der Instanz
+ *    bleibt leer statt eines Rests wie "/1/" (Nachreview 30.11.2026, Befunde 2 und 3).
  *
  * Eingespielt werden die echten Mitschnitte aus tests/fixtures/evcc-*.json.
  *
@@ -82,6 +85,19 @@ foreach ($mitschnitte as $datei) {
             $modul, rtrim($standard, '/'), $standard, count($ist), count($soll)));
         pruefe($ohne->werte() == $ref->werte(), "$modul: Topic ohne Schrägstrich liefert dieselben Werte");
 
+        // Leerzeichen am Rand von Topic und Fahrzeugname (etwa aus der Zwischenablage) zählen nicht
+        // (Nachreview 30.11.2026, Befund 1: Status 102, aber Basis-Topic "evcc/loadpoints/ /1/")
+        $randProps = ['topic' => ' ' . $standard . ' '] + $props;
+        if (isset($randProps['vehicleName'])) {
+            $randProps['vehicleName'] .= ' ';
+        }
+        $rand = neueInstanz($modul, $randProps);
+        spieleMitschnitt($rand, $name);
+        $ist = $rand->geschrieben();
+        sort($ist);
+        pruefe($ist === $soll, sprintf('%s: Topic "%s" mit Leerzeichen schreibt dieselben Variablen (%d statt %d)',
+            $modul, $randProps['topic'], count($ist), count($soll)));
+
         // Topic leer: Status 201, nichts wird verarbeitet
         $leer = neueInstanz($modul, ['topic' => ''] + $props);
         pruefe($leer->status() === 201, "$modul: leeres Topic -> Status 201 (ist {$leer->status()})");
@@ -90,6 +106,10 @@ foreach ($mitschnitte as $datei) {
         pruefe($leer->geschrieben() === [], "$modul: bei Status 201 wird kein Wert geschrieben ("
             . implode(', ', array_slice($leer->geschrieben(), 0, 5)) . ')');
         pruefe($leer->werte() == $vorherWerte, "$modul: bei Status 201 bleiben alle Variablen unverändert");
+        // Nachreview 30.11.2026, Befunde 2 und 3: Das Verwerfen steht im Debug, die Kurzinfo zeigt kein Rest-Topic
+        pruefe(verworfenImDebug($leer, 201), "$modul: bei Status 201 nennt das Debug verworfene Nachrichten mit dem Grund");
+        $summary = IPS_GetObject($leer->id())['ObjectSummary'];
+        pruefe($summary === '', "$modul: bei Status 201 bleibt die Kurzinfo leer (ist \"$summary\")");
 
         if (isset(SCHALTBAR[$modul])) {
             [$ident, $wert] = SCHALTBAR[$modul];
@@ -114,7 +134,21 @@ foreach ($mitschnitte as $datei) {
         pruefe($fz->status() === 202, "evccVehicleName: ohne Fahrzeugnamen Status 202 (ist {$fz->status()})");
         spieleMitschnitt($fz, $name);
         pruefe($fz->geschrieben() === [], 'evccVehicleName: bei Status 202 wird kein Wert geschrieben');
+        // Keine Debug-Prüfung: Der Filter "evcc/vehicles//" lässt nichts durch, ReceiveData läuft nie
+        $summary = IPS_GetObject($fz->id())['ObjectSummary'];
+        pruefe($summary === '', "evccVehicleName: bei Status 202 bleibt die Kurzinfo leer (ist \"$summary\")");
     }
+}
+
+/** Hat ReceiveData mindestens eine Nachricht mit Hinweis auf den Fehlerstatus verworfen? */
+function verworfenImDebug(object $instanz, int $status): bool
+{
+    foreach ($instanz->debug as [$nachricht, $daten]) {
+        if ($nachricht === 'ReceiveData' && str_starts_with($daten, "discarded, status $status: ")) {
+            return true;
+        }
+    }
+    return false;
 }
 
 ergebnis();

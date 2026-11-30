@@ -89,7 +89,7 @@ class evccSiteForecasts extends IPSModuleStrict
         $this->SendDebug(__FUNCTION__, 'ReceiveDataFilter: ' . $requiredRegexMatch, 0);
         $this->SetReceiveDataFilter($requiredRegexMatch);
 
-        $this->SetSummary($mqttTopic);
+        $this->SetSummary($this->configurationError() === 0 ? $mqttTopic : '');
         $this->watchParent();
     }
 

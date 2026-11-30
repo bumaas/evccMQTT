@@ -18,7 +18,7 @@ trait MQTTHelper
         $fehler = $this->configurationError();
         if ($fehler !== 0) {
             $this->SendDebug(__FUNCTION__, sprintf('not sent, status %d: %s', $fehler, $topic), 0);
-            trigger_error($this->Translate(self::STATUS_LOG[$fehler][0]), E_USER_WARNING);
+            trigger_error($this->statusText($fehler), E_USER_WARNING);
             return;
         }
         $this->SendDebug(__FUNCTION__, sprintf('Topic: %s, Payload: %s',  $topic, $payload), 0);
@@ -88,7 +88,13 @@ trait MQTTHelper
     protected function prepareMQTTData(string $JSONString, string $MQTTTopic): ?array
     {
         // Bei 201/202 passt der Empfangsfilter auf fremde Topics (leeres Topic plus ID ergibt ".*1\/.*")
-        if (empty($MQTTTopic) || $MQTTTopic === '/' || $this->configurationError() !== 0) {
+        $fehler = $this->configurationError();
+        if ($fehler !== 0) {
+            $topic = json_decode($JSONString, true)['Topic'] ?? '';
+            $this->SendDebug('ReceiveData', sprintf('discarded, status %d: %s', $fehler, $topic), 0);
+            return null;
+        }
+        if (empty($MQTTTopic) || $MQTTTopic === '/') {
             return null;
         }
 
@@ -118,9 +124,19 @@ trait MQTTHelper
         202 => ['No vehicle name entered', 'vehicleName'],
     ];
 
+    /** Buffer: gerade vom Anwender angelegt, der erste Fehlerstatus kommt nicht ins Log. */
+    private const string BUFFER_NEU = 'StatusNeu';
+    /** Buffer: Fehlerstatus, der im Log steht; nur dann wird die Behebung gemeldet. */
+    private const string BUFFER_GEMELDET = 'StatusGemeldet';
+
     /** Im Create() aufrufen. */
     private function registerStatusMessages(): void
     {
+        // Neu angelegt heißt: Kernel läuft schon und die Instanz hat noch keine Variablen. Beim Kernelstart
+        // und beim Neuladen des Moduls läuft Create() für bestehende Instanzen, ein Fehler gehört dann ins Log.
+        if (IPS_GetKernelRunlevel() === KR_READY && IPS_GetChildrenIDs($this->InstanceID) === []) {
+            $this->SetBuffer(self::BUFFER_NEU, '1');
+        }
         $this->SetStatus(IS_INACTIVE);
         $this->RegisterMessage($this->InstanceID, FM_CONNECT);
         $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
@@ -144,17 +160,27 @@ trait MQTTHelper
     /** Das Feld topic mit genau einem abschließenden Schrägstrich: "evcc/loadpoints" meint dasselbe wie "evcc/loadpoints/". */
     private function topicPrefix(): string
     {
-        return rtrim($this->ReadPropertyString('topic'), '/') . '/';
+        return rtrim(trim($this->ReadPropertyString('topic')), '/') . '/';
     }
 
     /** Fehlende Angabe im Formular als Statuscode, 0 wenn alles da ist. Module mit weiteren Pflichtfeldern überschreiben das. */
     private function configurationError(): int
     {
-        return trim($this->ReadPropertyString('topic'), " \t/") === '' ? self::STATUS_NO_TOPIC : 0;
+        return trim($this->topicPrefix(), '/') === '' ? self::STATUS_NO_TOPIC : 0;
+    }
+
+    /** Text eines Fehlerstatus wie in der form.json, übersetzt; unbekannte Codes als Nummer. */
+    private function statusText(int $status): string
+    {
+        return isset(self::STATUS_LOG[$status]) ? $this->Translate(self::STATUS_LOG[$status][0]) : sprintf('Status %d', $status);
     }
 
     private function updateInstanceStatus(): void
     {
+        $neu = $this->GetBuffer(self::BUFFER_NEU) === '1';
+        if ($neu) {
+            $this->SetBuffer(self::BUFFER_NEU, '');
+        }
         $status = $this->configurationError();
         if ($status === 0) {
             $status = $this->HasActiveParent() ? IS_ACTIVE : IS_INACTIVE;
@@ -166,10 +192,17 @@ trait MQTTHelper
         $this->SendDebug(__FUNCTION__, sprintf('Status %d -> %d', $alt, $status), 0);
         $this->SetStatus($status);
         if ($status >= IS_EBASE) {
-            [$text, $feld] = self::STATUS_LOG[$status];
-            $this->LogMessage(sprintf('%s (%s = "%s")', $this->Translate($text), $feld, $this->ReadPropertyString($feld)), KL_ERROR);
-        } elseif ($alt >= IS_EBASE) {
+            if ($neu) {
+                // Gerade angelegt, die Pflichtangabe fehlt noch: Das zeigt der Status im Formular
+                $this->SendDebug(__FUNCTION__, 'new instance, status not logged', 0);
+                return;
+            }
+            $feld = self::STATUS_LOG[$status][1] ?? '';
+            $this->LogMessage($this->statusText($status) . ($feld !== '' ? sprintf(' (%s = "%s")', $feld, $this->ReadPropertyString($feld)) : ''), KL_ERROR);
+            $this->SetBuffer(self::BUFFER_GEMELDET, (string) $status);
+        } elseif ($this->GetBuffer(self::BUFFER_GEMELDET) !== '') {
             $this->LogMessage($this->Translate('Configuration is valid'), KL_MESSAGE);
+            $this->SetBuffer(self::BUFFER_GEMELDET, '');
         }
     }
 
