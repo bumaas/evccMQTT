@@ -47,7 +47,9 @@ evcc-Datenbereich:
   gehört je ein Schalter `…LimitActive` ohne eigenes evcc-Topic. Aus sendet `none` (eine leere Nutzlast verwirft
   evcc, 0 ist ein echtes Limit), an den gemerkten Betrag. Von evcc heißt leer „kein Limit“, der Betrag bleibt stehen.
   evcc leert beim Beenden alle Topics, der Schalter geht beim Neustart also kurz auf aus (Mitschnitt 0.321.1).
-  Startwert beim ersten Anlegen: an, wenn der Betrag ungleich 0 ist. Test `tests/check-preislimit.php`.
+  Startwert beim ersten Anlegen: an, wenn der Betrag ungleich 0 ist; das kann falsch sein. Weil evcc nur Änderungen
+  meldet, stellt sich der Schalter beim Schalten selbst um (nur wenn der Befehl hinausgeht). `updateLimitActive()`
+  erst nach dem Schreiben des Betrags aufrufen. Test `tests/check-preislimit.php`.
 - **`libs/helper/`**: nur die drei Traits, die die Module wirklich einbinden:
   `MQTTHelper.php` (`prepareMQTTData()`/`mqttCommand()`, Instanzstatus, alle Module),
   `IdentHelper.php` (Ident-Migration, Ladepunkt und Prognosen) und `LimitHelper.php`. Ungenutzte Helfer

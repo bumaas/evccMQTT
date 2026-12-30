@@ -127,6 +127,10 @@ For evcc a price limit of 0 is a real limit of 0 €/kWh. Each limit therefore h
 - On sets the limit to this amount again.
 - Switching the amount itself also turns the limit on.
 
+The switch changes immediately, and the next message from evcc corrects it. If evcc rejects the command, for example while the optimizer runs in automatic mode, the switch is only right again once evcc sends the limit the next time.
+
+When it is first created, the switch is on as soon as an amount other than 0 is known. If the limit was already removed in evcc earlier, this is wrong. Switching it off once corrects it.
+
 evcc clears all values when it shuts down. During a restart of evcc the switch is therefore briefly off, even if a limit is set.
 
 ### Instance status
@@ -179,6 +183,8 @@ Scripts that compare the charge mode with `pv` or `minpv` must be adapted: from 
 ### Note: autarky instead of green share from evcc 0.321.0
 
 evcc **0.321.0** renamed `greenShareHome` and `greenShareLoadpoints` to `autarkyHome` and `autarkyLoadpoints`. The **evcc site** module writes both versions to the same variables "Green Share Home" and "Green Share Loadpoints" (idents `greenShareHome` and `greenShareLoadpoints`).
+
+The calculation in evcc has changed as well: up to 0.320, power from the home battery counted fully as green, from 0.321 on only with the PV share of the stored energy. If you charge the battery from the grid, you will therefore see lower values.
 
 These two variables now contain percentages from 0 to 100. Previously they held the share from 0 to 1 followed by a percent sign. Scripts that evaluate the value must be adapted, and older values in an archive still use the old scale.
 

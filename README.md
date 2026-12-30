@@ -129,6 +129,10 @@ Ein Preislimit von 0 ist für evcc ein echtes Limit von 0 €/kWh. Zum Abschalte
 - An setzt das Limit wieder auf diesen Betrag.
 - Wird der Betrag selbst geschaltet, ist das Limit damit an.
 
+Der Schalter stellt sich sofort um, die nächste Meldung von evcc korrigiert ihn. Lehnt evcc den Befehl ab, etwa bei eingeschalteter Automatik des Optimierers, stimmt er erst wieder, wenn evcc das Limit das nächste Mal sendet.
+
+Beim ersten Anlegen steht der Schalter auf an, sobald ein Betrag ungleich 0 bekannt ist. Wurde das Limit in evcc schon früher gelöscht, stimmt das nicht. Einmal Ausschalten stellt es richtig.
+
 evcc leert beim Beenden alle Werte. Der Schalter steht deshalb während eines Neustarts von evcc kurz auf aus, auch wenn ein Limit gesetzt ist.
 
 ### Instanzstatus
@@ -181,6 +185,8 @@ Skripte, die den Lademodus auf `pv` oder `minpv` vergleichen, müssen angepasst 
 ### Hinweis: Autarkie statt grüner Anteil ab evcc 0.321.0
 
 evcc **0.321.0** hat `greenShareHome` und `greenShareLoadpoints` in `autarkyHome` und `autarkyLoadpoints` umbenannt. Das Modul **evcc Standort** schreibt beide Fassungen in dieselben Variablen „Grüner Anteil Zuhause“ und „Grüner Anteil Ladepunkte“ (Idents `greenShareHome` und `greenShareLoadpoints`).
+
+Auch die Berechnung in evcc ist anders: Bis 0.320 zählte Strom aus der Hausbatterie voll als grün, ab 0.321 nur noch mit dem PV-Anteil des gespeicherten Stroms. Wer die Batterie aus dem Netz lädt, sieht deshalb niedrigere Werte.
 
 Die beiden Variablen enthalten jetzt Prozentwerte von 0 bis 100. Bisher stand dort der Anteil von 0 bis 1 mit einem Prozentzeichen dahinter. Skripte, die den Wert auswerten, müssen angepasst werden, und in einem Archiv liegen ältere Werte noch in der alten Skala.
 

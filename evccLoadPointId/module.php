@@ -129,9 +129,6 @@ class evccLoadPointId extends IPSModuleStrict
         }
 
         $this->erkenneModusSchema($mqtt['LastElement'], $mqtt['Payload']);
-        if ($mqtt['LastElement'] === LoadPointIdIdent::SmartCostLimit->value) {
-            $this->updateLimitActive(LoadPointIdIdent::SmartCostLimitActive->value, $mqtt['Payload']);
-        }
 
         if ($this->shouldBeIgnored($mqtt['LastElement'], $mqtt['PenultimateElement'], $mqtt['Topic'], $MQTTTopic)) {
             $this->SendDebug(__FUNCTION__, 'ignored: ' . $mqtt['Topic'], 0);
@@ -142,6 +139,10 @@ class evccLoadPointId extends IPSModuleStrict
             }
         } else {
             $this->SendDebug(__FUNCTION__ . '::HINT', 'unexpected topic: ' . $mqtt['Topic'], 0);
+        }
+        // nach dem Betrag, damit ein Ereignis auf den Schalter schon den neuen Betrag liest
+        if ($mqtt['LastElement'] === LoadPointIdIdent::SmartCostLimit->value) {
+            $this->updateLimitActive(LoadPointIdIdent::SmartCostLimitActive->value, $mqtt['Payload']);
         }
         return '';
     }
@@ -193,7 +194,7 @@ class evccLoadPointId extends IPSModuleStrict
                 break;
             case LoadPointIdIdent::SmartCostLimitActive:
                 $limit = LoadPointIdIdent::SmartCostLimit->value;
-                $this->switchLimit($mqttBaseTopic . '/' . $limit, $limit, (bool)$Value);
+                $this->switchLimit($mqttBaseTopic . '/' . $limit, $limit, $Ident, (bool)$Value);
                 break;
             default:
                 $this->LogMessage(sprintf('Invalid Action: %s, Value: %s', $Ident, $Value), KL_ERROR);
