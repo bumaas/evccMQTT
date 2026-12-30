@@ -15,14 +15,22 @@ use const evccMQTT\Themes\IPS_VAR_TYPE;
 use const evccMQTT\Themes\IPS_VAR_VALUE;
 
 require_once __DIR__ . '/../libs/helper/MQTTHelper.php';
+require_once __DIR__ . '/../libs/helper/LimitHelper.php';
 
 class evccSite extends IPSModuleStrict
 {
     use MQTTHelper;
+    use LimitHelper;
 
     private const string PROP_TOPIC = 'topic';
     private const array  IGNORED_ELEMENTS = ['pv', 'aux', 'battery', 'fatal', 'gridPowers', 'l1', 'l2', 'l3'];
     private const string STATISTICS_FLAG  = 'statistics';
+
+    // evcc >= 0.321 hat diese Topics umbenannt; neuer Name => bisheriger Ident
+    private const array RENAMED_ELEMENTS = [
+        'autarkyHome'       => SiteIdent::GreenShareHome->value,
+        'autarkyLoadpoints' => SiteIdent::GreenShareLoadPoints->value,
+    ];
 
     public function Create(): void
     {
@@ -35,7 +43,8 @@ class evccSite extends IPSModuleStrict
 
     private function registerVariables(): void
     {
-        $pos = 0;
+        $neuerSchalter = !$this->hasVariable(SiteIdent::BatteryGridChargeLimitActive->value);
+        $pos           = 0;
         foreach (SiteIdent::idents() as $ident) {
             $VariableValues = Site::getIPSVariable($ident);
             $this->SendDebug(__FUNCTION__, sprintf('%s, VariableValues: %s', $ident, print_r($VariableValues, true)), 0);
@@ -52,6 +61,9 @@ class evccSite extends IPSModuleStrict
             if ($VariableValues[IPS_VAR_ACTION]) {
                 $this->EnableAction($ident);
             }
+        }
+        if ($neuerSchalter) {
+            $this->initLimitActive(SiteIdent::BatteryGridChargeLimit->value, SiteIdent::BatteryGridChargeLimitActive->value);
         }
     }
 
@@ -91,6 +103,10 @@ class evccSite extends IPSModuleStrict
         $mqtt = $this->prepareMQTTData($JSONString, $MQTTTopic);
         if (is_null($mqtt)) {
             return '';
+        }
+        $mqtt['LastElement'] = self::RENAMED_ELEMENTS[$mqtt['LastElement']] ?? $mqtt['LastElement'];
+        if ($mqtt['LastElement'] === SiteIdent::BatteryGridChargeLimit->value) {
+            $this->updateLimitActive(SiteIdent::BatteryGridChargeLimitActive->value, $mqtt['Payload']);
         }
 
         if ($this->shouldBeIgnored($mqtt['LastElement'], $mqtt['PenultimateElement'], $mqtt['Topic'], $MQTTTopic)) {
@@ -132,6 +148,10 @@ class evccSite extends IPSModuleStrict
             case SiteIdent::ResidualPower:
             case SiteIdent::BatteryGridChargeLimit:
                 $this->mqttCommand($mqttBaseTopic . '/' . $Ident . '/set', (string)$Value);
+                break;
+            case SiteIdent::BatteryGridChargeLimitActive:
+                $limit = SiteIdent::BatteryGridChargeLimit->value;
+                $this->switchLimit($mqttBaseTopic . '/' . $limit, $limit, (bool)$Value);
                 break;
             case SiteIdent::BatteryDischargeControl:
                 $this->mqttCommand($mqttBaseTopic . '/' . $Ident . '/set', $Value ? 'true' : 'false');

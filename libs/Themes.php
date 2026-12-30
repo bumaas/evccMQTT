@@ -173,6 +173,7 @@ namespace evccMQTT\Themes {
         case PvAction = 'pvAction';
         case SmartCostActive = 'smartCostActive';
         case SmartCostLimit = 'smartCostLimit';
+        case SmartCostLimitActive = 'smartCostLimitActive'; // kein evcc-Topic, siehe LimitHelper
         case Priority = 'priority';
         case effectivePriority = 'effectivePriority';
         case EnableThreshold = 'enableThreshold';
@@ -799,6 +800,15 @@ namespace evccMQTT\Themes {
                 IPS_VAR_ACTION   => true,
                 IPS_VAR_NAME     => 'Smart Cost Limit',
             ],
+            LoadPointIdIdent::SmartCostLimitActive->value           => [
+                'type'           => 'bool',
+                IPS_PRESENTATION => [
+                    'PRESENTATION' => VARIABLE_PRESENTATION_SWITCH,
+                ],
+                IPS_VAR_TYPE     => VARIABLETYPE_BOOLEAN,
+                IPS_VAR_ACTION   => true,
+                IPS_VAR_NAME     => 'Smart Cost Limit Active',
+            ],
             LoadPointIdIdent::Priority->value                       => [
                 'type'           => 'number',
                 IPS_PRESENTATION => [
@@ -861,6 +871,7 @@ namespace evccMQTT\Themes {
         case BatteryDischargeControl = 'batteryDischargeControl';
         case BatteryGridChargeActive = 'batteryGridChargeActive';
         case BatteryGridChargeLimit = 'batteryGridChargeLimit';
+        case BatteryGridChargeLimitActive = 'batteryGridChargeLimitActive'; // kein evcc-Topic, siehe LimitHelper
         case PrioritySoc = 'prioritySoc';
         case BufferSoc = 'bufferSoc';
         case BufferStartSoc = 'bufferStartSoc';
@@ -1152,18 +1163,22 @@ namespace evccMQTT\Themes {
                 'type'           => 'number',
                 IPS_PRESENTATION => [
                     'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
+                    'DIGITS'       => 1,
                     'SUFFIX'       => ' %',
                 ],
                 IPS_VAR_TYPE     => VARIABLETYPE_FLOAT,
+                IPS_VAR_FACTOR   => 0.01, // evcc sendet 0..1
                 IPS_VAR_NAME     => 'Green Share Home',
             ],
             SiteIdent::GreenShareLoadPoints->value    => [
                 'type'           => 'number',
                 IPS_PRESENTATION => [
                     'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
+                    'DIGITS'       => 1,
                     'SUFFIX'       => ' %',
                 ],
                 IPS_VAR_TYPE     => VARIABLETYPE_FLOAT,
+                IPS_VAR_FACTOR   => 0.01, // evcc sendet 0..1
                 IPS_VAR_NAME     => 'Green Share Loadpoints',
             ],
             SiteIdent::PrioritySoc->value             => [
@@ -1232,6 +1247,15 @@ namespace evccMQTT\Themes {
                 IPS_VAR_TYPE     => VARIABLETYPE_FLOAT,
                 IPS_VAR_ACTION   => true,
                 IPS_VAR_NAME     => 'Battery Gridcharge Limit',
+            ],
+            SiteIdent::BatteryGridChargeLimitActive->value => [
+                'type'           => 'boolean',
+                IPS_PRESENTATION => [
+                    'PRESENTATION' => VARIABLE_PRESENTATION_SWITCH,
+                ],
+                IPS_VAR_TYPE     => VARIABLETYPE_BOOLEAN,
+                IPS_VAR_ACTION   => true,
+                IPS_VAR_NAME     => 'Battery Gridcharge Limit Active',
             ],
         ];
     }

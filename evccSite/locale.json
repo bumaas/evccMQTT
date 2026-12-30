@@ -12,6 +12,7 @@
             "Battery Mode": "Batteriemodus",
             "Battery Energy": "Batterieenergie",
             "Battery Gridcharge Limit": "Batterie Netzladen Preislimit",
+            "Battery Gridcharge Limit Active": "Batterie Netzladen Preislimit aktiv",
             "Battery Gridcharge Active": "Batterie Netzladen aktiv",
             "Battery Discharge Control": "Batterie Entladen Steuerung",
             "Priority SoC": "Priorisierung SoC",

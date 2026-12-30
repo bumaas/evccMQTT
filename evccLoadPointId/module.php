@@ -16,11 +16,13 @@ use const evccMQTT\Themes\IPS_VAR_VALUE;
 
 require_once __DIR__ . '/../libs/helper/MQTTHelper.php';
 require_once __DIR__ . '/../libs/helper/IdentHelper.php';
+require_once __DIR__ . '/../libs/helper/LimitHelper.php';
 
 class evccLoadPointId extends IPSModuleStrict
 {
     use MQTTHelper;
     use IdentHelper;
+    use LimitHelper;
 
     private const string PROP_TOPIC       = 'topic';
     private const string PROP_LOADPOINTID = 'loadPointId';
@@ -56,8 +58,9 @@ class evccLoadPointId extends IPSModuleStrict
         // bis build 40 falsch geschrieben, evcc sendet das Topic in dieser Schreibweise
         $this->migrateIdents(['Priority' => LoadPointIdIdent::Priority->value]);
 
-        $smartModes = $this->ReadAttributeBoolean(self::ATTR_SMART_MODES);
-        $pos        = 0;
+        $smartModes    = $this->ReadAttributeBoolean(self::ATTR_SMART_MODES);
+        $neuerSchalter = !$this->hasVariable(LoadPointIdIdent::SmartCostLimitActive->value);
+        $pos           = 0;
         foreach (LoadPointIdIdent::idents() as $ident) {
             // alwaysCharge erst anlegen, wenn evcc es kennt; eine vorhandene Variable bleibt
             // auch bei einer Rückkehr zu einer älteren evcc-Version stehen (Archiv)
@@ -82,6 +85,9 @@ class evccLoadPointId extends IPSModuleStrict
             if ($VariableValues[IPS_VAR_ACTION]) {
                 $this->EnableAction($ident);
             }
+        }
+        if ($neuerSchalter) {
+            $this->initLimitActive(LoadPointIdIdent::SmartCostLimit->value, LoadPointIdIdent::SmartCostLimitActive->value);
         }
     }
 
@@ -123,6 +129,9 @@ class evccLoadPointId extends IPSModuleStrict
         }
 
         $this->erkenneModusSchema($mqtt['LastElement'], $mqtt['Payload']);
+        if ($mqtt['LastElement'] === LoadPointIdIdent::SmartCostLimit->value) {
+            $this->updateLimitActive(LoadPointIdIdent::SmartCostLimitActive->value, $mqtt['Payload']);
+        }
 
         if ($this->shouldBeIgnored($mqtt['LastElement'], $mqtt['PenultimateElement'], $mqtt['Topic'], $MQTTTopic)) {
             $this->SendDebug(__FUNCTION__, 'ignored: ' . $mqtt['Topic'], 0);
@@ -181,6 +190,10 @@ class evccLoadPointId extends IPSModuleStrict
             case LoadPointIdIdent::SmartCostLimit:
             case LoadPointIdIdent::PhasesConfigured:
                 $this->mqttCommand($mqttBaseTopic . '/' . $Ident . '/set', (string)$Value);
+                break;
+            case LoadPointIdIdent::SmartCostLimitActive:
+                $limit = LoadPointIdIdent::SmartCostLimit->value;
+                $this->switchLimit($mqttBaseTopic . '/' . $limit, $limit, (bool)$Value);
                 break;
             default:
                 $this->LogMessage(sprintf('Invalid Action: %s, Value: %s', $Ident, $Value), KL_ERROR);

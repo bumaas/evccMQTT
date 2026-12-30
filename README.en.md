@@ -114,10 +114,20 @@ These variables can be switched in Symcon. The module sends the new value to evc
 
 | Module | Switchable variables |
 |---|---|
-| evcc site (`evccSite`) | `prioritySoc` Priority SoC, `bufferSoc` Buffer SoC, `bufferStartSoc` Buffer Start SoC, `residualPower` Residual Power, `batteryDischargeControl` Battery Discharge Control, `batteryGridChargeLimit` Battery Gridcharge Limit |
-| evcc charge point (`evccLoadPointId`) | `mode` Mode, `alwaysCharge` Always Charge (evcc 0.316 and newer), `limitSoc` Limit SoC, `limitEnergy` Limit Energy, `phasesConfigured` Phases Configured, `minCurrent` Min Current, `maxCurrent` Max Current, `smartCostLimit` Smart Cost Limit, `enableThreshold` Enable Threshold, `disableThreshold` Disable Threshold |
+| evcc site (`evccSite`) | `prioritySoc` Priority SoC, `bufferSoc` Buffer SoC, `bufferStartSoc` Buffer Start SoC, `residualPower` Residual Power, `batteryDischargeControl` Battery Discharge Control, `batteryGridChargeLimit` Battery Gridcharge Limit, `batteryGridChargeLimitActive` Battery Gridcharge Limit Active |
+| evcc charge point (`evccLoadPointId`) | `mode` Mode, `alwaysCharge` Always Charge (evcc 0.316 and newer), `limitSoc` Limit SoC, `limitEnergy` Limit Energy, `phasesConfigured` Phases Configured, `minCurrent` Min Current, `maxCurrent` Max Current, `smartCostLimit` Smart Cost Limit, `smartCostLimitActive` Smart Cost Limit Active, `enableThreshold` Enable Threshold, `disableThreshold` Disable Threshold |
 
 The other modules only display values.
+
+### Switching price limits on and off
+
+For evcc a price limit of 0 is a real limit of 0 €/kWh. Each limit therefore has its own switch: "Smart Cost Limit Active" at the charge point (`smartCostLimitActive`) and "Battery Gridcharge Limit Active" at the site (`batteryGridChargeLimitActive`).
+
+- Off removes the limit in evcc. The amount remains in Symcon.
+- On sets the limit to this amount again.
+- Switching the amount itself also turns the limit on.
+
+evcc clears all values when it shuts down. During a restart of evcc the switch is therefore briefly off, even if a limit is set.
 
 ### Instance status
 
@@ -165,6 +175,12 @@ With evcc **0.316.0** (September 2026, [PR #32490](https://github.com/evcc-io/ev
 The **evcc charge point** module detects the evcc version itself: as soon as evcc sends the new values, the charge mode offers Off/Smart/Now and the variable "Always Charge" is created. With older evcc versions it stays at Off/Only PV/Min + PV/Now. No change to the instance is needed.
 
 Scripts that compare the charge mode with `pv` or `minpv` must be adapted: from 0.316 on evcc only reports `smart`. evcc still accepts switching with the old values.
+
+### Note: autarky instead of green share from evcc 0.321.0
+
+evcc **0.321.0** renamed `greenShareHome` and `greenShareLoadpoints` to `autarkyHome` and `autarkyLoadpoints`. The **evcc site** module writes both versions to the same variables "Green Share Home" and "Green Share Loadpoints" (idents `greenShareHome` and `greenShareLoadpoints`).
+
+These two variables now contain percentages from 0 to 100. Previously they held the share from 0 to 1 followed by a percent sign. Scripts that evaluate the value must be adapted, and older values in an archive still use the old scale.
 
 ### Note: MQTT 5 from evcc 0.320.0
 

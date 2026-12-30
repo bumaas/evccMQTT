@@ -50,6 +50,13 @@ const EVCC_SETTER = [
     ],
 ];
 
+// Schalter ohne eigenes Topic: sie schalten das Limit, dessen Setter eine Zahl oder "none" nimmt
+// (floatPtrSetter, evcc 0.321.1). Ident => Topic-Element.
+const SCHALTER = [
+    'smartCostLimitActive'         => 'smartCostLimit',
+    'batteryGridChargeLimitActive' => 'batteryGridChargeLimit',
+];
+
 const FORMAT = [
     'bool'        => '/^(true|false)$/',
     'int'         => '/^-?\d+$/',
@@ -96,7 +103,8 @@ foreach (MODULE as $modul) {
             continue;
         }
 
-        $art = EVCC_SETTER[$modul][$ident] ?? null;
+        $element = SCHALTER[$ident] ?? $ident;
+        $art     = EVCC_SETTER[$modul][$element] ?? null;
         pruefe($art !== null, "$modul/$ident: evcc kennt einen Setter für dieses Topic");
         pruefe($fehlerLogs === [], "$modul/$ident: Schalten ohne Fehler im Log" . ($fehlerLogs ? ' - ' . implode(' | ', $fehlerLogs) : ''));
         pruefe(count($inst->gesendet) === 1, "$modul/$ident: genau ein MQTT-Befehl (" . count($inst->gesendet) . ')');
@@ -104,7 +112,7 @@ foreach (MODULE as $modul) {
             continue;
         }
         $befehl = $inst->gesendet[0];
-        pruefe($befehl['Topic'] === "{$basis[$modul]}/$ident/set", "$modul/$ident: Topic {$befehl['Topic']}");
+        pruefe($befehl['Topic'] === "{$basis[$modul]}/$element/set", "$modul/$ident: Topic {$befehl['Topic']}");
         if ($art !== null) {
             pruefe(preg_match(FORMAT[$art], $befehl['Payload']) === 1, "$modul/$ident: Payload \"{$befehl['Payload']}\" passt zum evcc-Setter ($art)");
         }

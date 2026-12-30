@@ -43,9 +43,14 @@ evcc-Datenbereich:
   kommt in jedem Modul aus `topicPrefix()` (genau ein abschließender `/`; Leerzeichen und `/` am Ende fallen
   zusammen weg, ein Feld nur aus Trennern wie `/ /` ergibt 201); Test
   `tests/check-konfigurationsfehler.php`.
-- **`libs/helper/`**: nur die zwei Traits, die die Module wirklich einbinden:
-  `MQTTHelper.php` (`prepareMQTTData()`/`mqttCommand()`, Instanzstatus, alle Module) und
-  `IdentHelper.php` (Ident-Migration, Ladepunkt und Prognosen). Ungenutzte Helfer
+- **Preislimits** (`LimitHelper`, Ladepunkt und Standort): Zu `smartCostLimit` und `batteryGridChargeLimit`
+  gehört je ein Schalter `…LimitActive` ohne eigenes evcc-Topic. Aus sendet `none` (eine leere Nutzlast verwirft
+  evcc, 0 ist ein echtes Limit), an den gemerkten Betrag. Von evcc heißt leer „kein Limit“, der Betrag bleibt stehen.
+  evcc leert beim Beenden alle Topics, der Schalter geht beim Neustart also kurz auf aus (Mitschnitt 0.321.1).
+  Startwert beim ersten Anlegen: an, wenn der Betrag ungleich 0 ist. Test `tests/check-preislimit.php`.
+- **`libs/helper/`**: nur die drei Traits, die die Module wirklich einbinden:
+  `MQTTHelper.php` (`prepareMQTTData()`/`mqttCommand()`, Instanzstatus, alle Module),
+  `IdentHelper.php` (Ident-Migration, Ladepunkt und Prognosen) und `LimitHelper.php`. Ungenutzte Helfer
   nicht wieder ablegen; ein Store-Reviewer greppt auch toten Code (der frühere
   WebhookHelper rief `IPS_SetProperty` auf).
 
@@ -109,7 +114,9 @@ evcc-Datenbereich:
   Sonderbehandlung in `evccSite::ReceiveData()`); evcc 0.316 Mode-Redesign
   (`pv` → `smart`, `minpv` → `alwaysCharge` off/on/once) — `evccLoadPointId`
   erkennt das Schema an den Daten (Attribut `smartModes`) und wählt die
-  Darstellung über `IPS_PRESENTATION_VARIANTS` in `Themes.php`.
+  Darstellung über `IPS_PRESENTATION_VARIANTS` in `Themes.php`; evcc 0.321
+  `greenShareHome/Loadpoints` → `autarkyHome/Loadpoints` (`RENAMED_ELEMENTS` in
+  `evccSite`, Idents bleiben; Anteil 0..1, seit 1.4 als Prozent gespeichert).
 - **`T:\modules\evccMQTT` ist das Live-Modulverzeichnis des nuc** — jede
   Dateiänderung wirkt sofort. Änderungen an Idents/Variablenlogik in einem
   Worktree außerhalb bauen und nach dem Übernehmen sofort `MC_ReloadModule`.

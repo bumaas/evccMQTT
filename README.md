@@ -115,11 +115,21 @@ Diese Variablen lassen sich in Symcon schalten. Das Modul sendet den neuen Wert 
 <!-- schaltbar:begin -->
 | Modul | Schaltbare Variablen |
 |---|---|
-| evcc Standort (`evccSite`) | `prioritySoc` Priorisierung SoC, `bufferSoc` Puffer SoC, `bufferStartSoc` Puffer Start SoC, `residualPower` Sollarbeitspunkt Überschussregelung, `batteryDischargeControl` Batterie Entladen Steuerung, `batteryGridChargeLimit` Batterie Netzladen Preislimit |
-| evcc Ladepunkt (`evccLoadPointId`) | `mode` Lademodus, `alwaysCharge` Dauerhaft laden (ab evcc 0.316), `limitSoc` Ladelimit SoC, `limitEnergy` Ladelimit Energie, `phasesConfigured` Phasen konfiguriert, `minCurrent` Min. Ladestrom, `maxCurrent` Max. Ladestrom, `smartCostLimit` Intelligente Preisgrenze, `enableThreshold` Einschaltgrenze, `disableThreshold` Abschaltgrenze |
+| evcc Standort (`evccSite`) | `prioritySoc` Priorisierung SoC, `bufferSoc` Puffer SoC, `bufferStartSoc` Puffer Start SoC, `residualPower` Sollarbeitspunkt Überschussregelung, `batteryDischargeControl` Batterie Entladen Steuerung, `batteryGridChargeLimit` Batterie Netzladen Preislimit, `batteryGridChargeLimitActive` Batterie Netzladen Preislimit aktiv |
+| evcc Ladepunkt (`evccLoadPointId`) | `mode` Lademodus, `alwaysCharge` Dauerhaft laden (ab evcc 0.316), `limitSoc` Ladelimit SoC, `limitEnergy` Ladelimit Energie, `phasesConfigured` Phasen konfiguriert, `minCurrent` Min. Ladestrom, `maxCurrent` Max. Ladestrom, `smartCostLimit` Intelligente Preisgrenze, `smartCostLimitActive` Preislimit aktiv, `enableThreshold` Einschaltgrenze, `disableThreshold` Abschaltgrenze |
 <!-- schaltbar:end -->
 
 Die übrigen Module zeigen nur Werte an.
+
+### Preislimits ein- und ausschalten
+
+Ein Preislimit von 0 ist für evcc ein echtes Limit von 0 €/kWh. Zum Abschalten gibt es deshalb je Limit einen eigenen Schalter: „Preislimit aktiv“ am Ladepunkt (`smartCostLimitActive`) und „Batterie Netzladen Preislimit aktiv“ am Standort (`batteryGridChargeLimitActive`).
+
+- Aus löscht das Limit in evcc. Der Betrag bleibt in Symcon stehen.
+- An setzt das Limit wieder auf diesen Betrag.
+- Wird der Betrag selbst geschaltet, ist das Limit damit an.
+
+evcc leert beim Beenden alle Werte. Der Schalter steht deshalb während eines Neustarts von evcc kurz auf aus, auch wenn ein Limit gesetzt ist.
 
 ### Instanzstatus
 
@@ -167,6 +177,12 @@ Mit evcc **0.316.0** (September 2026, [PR #32490](https://github.com/evcc-io/evc
 Das Modul **evcc Ladepunkt** erkennt die evcc-Version selbst: Sobald evcc die neuen Werte sendet, bietet der Lademodus Aus/Smart/Schnell an, und die Variable „Dauerhaft laden" wird angelegt. Mit älteren evcc-Versionen bleibt es bei Aus/Nur PV/Min + PV/Schnell. Eine Anpassung an der Instanz ist nicht nötig.
 
 Skripte, die den Lademodus auf `pv` oder `minpv` vergleichen, müssen angepasst werden: evcc meldet ab 0.316 nur noch `smart`. Schalten mit den alten Werten nimmt evcc weiterhin an.
+
+### Hinweis: Autarkie statt grüner Anteil ab evcc 0.321.0
+
+evcc **0.321.0** hat `greenShareHome` und `greenShareLoadpoints` in `autarkyHome` und `autarkyLoadpoints` umbenannt. Das Modul **evcc Standort** schreibt beide Fassungen in dieselben Variablen „Grüner Anteil Zuhause“ und „Grüner Anteil Ladepunkte“ (Idents `greenShareHome` und `greenShareLoadpoints`).
+
+Die beiden Variablen enthalten jetzt Prozentwerte von 0 bis 100. Bisher stand dort der Anteil von 0 bis 1 mit einem Prozentzeichen dahinter. Skripte, die den Wert auswerten, müssen angepasst werden, und in einem Archiv liegen ältere Werte noch in der alten Skala.
 
 ### Hinweis: MQTT 5 ab evcc 0.320.0
 
